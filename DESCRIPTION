@@ -9,6 +9,8 @@ Description: Runs the tiered categorical Bayesian-network workflow of a
     the mutilated network, intervals and a reporting checklist. Every
     learning function prints the diagnostics a reader needs to judge the
     result.
+Depends:
+    R (>= 3.6.0)
 License: MIT + file LICENSE
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8
@@ -21,4 +23,7 @@ Imports:
     bnlearn,
     gRain,
     gRbase,
-    stats
+    parallel,
+    stats,
+    utils,
+    withr

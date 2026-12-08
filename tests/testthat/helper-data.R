@@ -42,3 +42,6 @@ tut_fit <- function() {
 
 not_attached <- function()
   !any(c("package:gRbase", "package:gRain") %in% search())
+
+# Printed output with line wrapping removed
+squish <- function(x) gsub("\\s+", " ", paste(x, collapse = " "))
