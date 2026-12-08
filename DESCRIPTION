@@ -1,0 +1,19 @@
+Package: edubn
+Title: Tiered Categorical Bayesian Networks for Education Equity Research
+Version: 0.0.0.9000
+Authors@R: 
+    person("Dhafer", "Malouche", , "dfmalouche@gmail.com", role = c("aut", "cre"))
+Description: Runs the tiered categorical Bayesian-network workflow of a
+    tutorial on equity questions in education: tier blacklists,
+    bootstrap-averaged structure learning, exact interventional queries on
+    the mutilated network, intervals and a reporting checklist. Every
+    learning function prints the diagnostics a reader needs to judge the
+    result.
+License: MIT + file LICENSE
+Config/roxygen2/version: 8.1.1
+Encoding: UTF-8
+Language: en-GB
+Roxygen: list(markdown = TRUE)
+Suggests: 
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
