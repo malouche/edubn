@@ -10,7 +10,7 @@ unlink(tmp, recursive = TRUE)
 dir.create(tmp)
 keep <- setdiff(list.files(root, all.files = TRUE, no.. = TRUE),
   c(".git", "docs", "CLAUDE.md", "SPEC.md", ".Rproj.user"))
-file.copy(file.path(root, keep), tmp, recursive = TRUE)
+invisible(file.copy(file.path(root, keep), tmp, recursive = TRUE))
 unlink(file.path(root, "docs"), recursive = TRUE)
 pkgdown::build_site(tmp, preview = FALSE, install = TRUE,
   new_process = TRUE,
