@@ -84,12 +84,7 @@ bn_learn <- function(d, algorithm = c("tabu", "hc"),
 
   data <- d$data
   nodes <- names(data)
-  args <- if (prior == "hard") list(blacklist = d$blacklist) else {
-    sp <- soft_prior(d$tiers, nodes, back = back)
-    list(blacklist = sp$blacklist, prior = "cs", beta = sp$beta)
-  }
-  args$score <- score
-  if (score == "bde") args$iss <- iss
+  args <- learn_args(d, score, iss, prior, back)
   cpdag <- prior == "hard"
 
   boot <- boot_learn(data, algorithm, args, cpdag, R, seed, cores)
@@ -134,17 +129,37 @@ bn_learn <- function(d, algorithm = c("tabu", "hc"),
   invisible(out)
 }
 
+# Arguments of the structure-learning call: blacklist (and soft
+# prior), score and iss.
+learn_args <- function(d, score, iss, prior, back) {
+  args <- if (prior == "hard") list(blacklist = d$blacklist) else {
+    sp <- soft_prior(d$tiers, names(d$data), back = back)
+    list(blacklist = sp$blacklist, prior = "cs", beta = sp$beta)
+  }
+  args$score <- score
+  if (score == "bde") args$iss <- iss
+  args
+}
+
 # Bootstrap: resample rows and shuffle columns exactly as
 # bnlearn::boot.strength() does, under L'Ecuyer-CMRG, restoring
 # the caller's generator afterwards. Returns the resample networks
 # and their strengths.
 boot_learn <- function(data, algorithm, args, cpdag, R, seed, cores) {
-  rng <- edubn_rng
-  draws <- withr::with_seed(seed, lapply(seq_len(R), function(r)
-    list(rows = sample(nrow(data), nrow(data), replace = TRUE),
-      cols = sample(ncol(data), ncol(data)))),
-    .rng_kind = rng[1], .rng_normal_kind = rng[2],
-    .rng_sample_kind = rng[3])
+  draws <- withr::with_seed(seed, draw_resamples(nrow(data), ncol(data),
+    R), .rng_kind = edubn_rng[1], .rng_normal_kind = edubn_rng[2],
+    .rng_sample_kind = edubn_rng[3])
+  boot_from_draws(draws, data, algorithm, args, cpdag, cores)
+}
+
+# Row and column draws of boot.strength(), from the current
+# generator.
+draw_resamples <- function(n, p, R)
+  lapply(seq_len(R), function(r)
+    list(rows = sample(n, n, replace = TRUE), cols = sample(p, p)))
+
+# Networks and strengths for given draws.
+boot_from_draws <- function(draws, data, algorithm, args, cpdag, cores) {
   nets <- learn_resamples(draws, data, algorithm, args, cpdag,
     as.integer(cores))
   list(nets = nets,

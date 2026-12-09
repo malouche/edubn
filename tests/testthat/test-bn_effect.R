@@ -1,8 +1,6 @@
 test_that("bn_effect checks its input", {
   f <- quick_fit(R = 5)
   expect_error(bn_effect(dat(), "EngLC", seed = 1), "must come from bn_learn")
-  expect_error(bn_effect(f, "EngLC", interval = "bma", seed = 1),
-    "not available yet")
   expect_error(bn_effect(f, "Foo", seed = 1), "Not variables")
   expect_error(bn_effect(f, c("EngLC", "FamilyEcon"), seed = 1),
     "one variable name")

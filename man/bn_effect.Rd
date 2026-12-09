@@ -10,11 +10,12 @@ bn_effect(
   outcomes = NULL,
   contrast = NULL,
   levels = NULL,
-  interval = c("fixed", "none"),
-  B = 500,
+  interval = c("fixed", "pipeline", "bma", "none"),
+  B = NULL,
   conf = 0.95,
   seed = NULL,
-  cores = 1
+  cores = 1,
+  control = list()
 )
 }
 \arguments{
@@ -32,16 +33,23 @@ first and last levels. Effects are \code{hi} against \code{lo}.}
 character vector, one per outcome; by default the last level of
 each outcome.}
 
-\item{interval}{\code{"fixed"} (structure fixed, parametric bootstrap) or
+\item{interval}{\code{"fixed"}, \code{"pipeline"}, \code{"bma"} (see Details) or
 \code{"none"}.}
 
-\item{B}{Number of parametric bootstrap samples.}
+\item{B}{Number of replicates: parametric samples, pipeline
+resamples or posterior draws. By default 500, 200 or 1000.}
 
 \item{conf}{Coverage of the percentile interval.}
 
 \item{seed}{A whole number; required for the interval.}
 
-\item{cores}{Number of cores for refitting the samples.}
+\item{cores}{Number of cores for the replicates (and the chains).}
+
+\item{control}{Settings of the pipeline and BMA intervals, a list
+with any of \code{R_inner} (inner bootstrap resamples, default 100),
+\code{iterations} (MCMC iterations per chain, default 1e5), \code{stepsave}
+(keep every \code{stepsave}-th DAG, default 50), \code{chains} (default 2) and
+\code{burnin} (share of each chain discarded, default 0.2).}
 }
 \value{
 An object of class \code{bn_effect}, printed and returned
@@ -49,8 +57,10 @@ invisibly: a data frame with one row per outcome (\code{outcome},
 \code{level}, \code{p_lo}, \code{p_hi}, \code{RD}, \code{RR}, the conditional \code{p_lo_cond},
 \code{p_hi_cond}, \code{RD_cond}, the number of directed \code{paths} from the
 exposure, the interval limits \code{RD_lower}, \code{RD_upper}, \code{RR_lower},
-\code{RR_median}, \code{RR_upper}, \code{E_value} and \code{E_value_ci}), with the
-bootstrap replicates in attribute \code{replicates}.
+\code{RR_median}, \code{RR_upper}, \code{RR_one} (share of replicates with a risk
+ratio of 1, that is no directed path), \code{E_value} and \code{E_value_ci}),
+with the replicates in attribute \code{replicates} and the diagnostics of
+the interval in attribute \code{diagnostics}.
 }
 \description{
 \code{bn_effect()} computes the probability of each outcome level under
@@ -62,16 +72,32 @@ differs from do() when the exposure has parents, and the E-value of
 the risk ratio.
 }
 \details{
-The interval holds the structure fixed (method (a) of the tutorial,
-osf/R/07_uncertainty.R): \code{B} samples of size n are drawn from the
-fitted network, the parameters are re-estimated on each with the
-same Dirichlet prior, and the effects are recomputed. The samples are
-drawn in one L'Ecuyer-CMRG stream in the main process, so the result
-does not depend on \code{cores}; the caller's generator is restored. This
-interval ignores uncertainty about the structure: when the network
-has no directed path from the exposure to an outcome, the risk ratio
-is exactly 1 in every sample. Intervals that relearn the structure
-(\code{"pipeline"}) and Bayesian model averaging (\code{"bma"}) are planned.
+Three intervals are available, as in the tutorial
+(osf/R/07_uncertainty.R). All are percentile intervals, drawn on
+L'Ecuyer-CMRG streams in the main process, so the result does not
+depend on \code{cores}; the caller's generator is restored.
+\itemize{
+\item \code{"fixed"} (method (a)): \code{B} samples of size n are drawn from the
+fitted network and the parameters re-estimated on each, with the
+structure held fixed. It ignores uncertainty about the structure:
+with no directed path from the exposure to an outcome, the risk
+ratio is 1 in every sample. Default \code{B = 500}.
+\item \code{"pipeline"} (method (b), or (c) when the fit used the soft tier
+prior): the rows are resampled and the whole pipeline is rerun on
+each resample, bootstrap averaging with \code{control$R_inner} inner
+resamples included. A resample of n rows holds only about 63\% of
+distinct rows; the duplicates look like strong evidence to the
+score, so the resample networks are denser than the fit and this
+interval is overconfident about structure. Default \code{B = 200}.
+\item \code{"bma"} (method (d)): DAGs are sampled from their posterior by
+partition MCMC (BiDAG package) with the fit's BDe score and the
+tier blacklist, \code{B} DAGs are taken evenly from the pooled chains,
+and parameters are drawn from their Dirichlet posterior given each.
+This is the preferred measure of structural uncertainty. Chain k
+uses seed \code{seed + k - 1} and the parameter draws \code{seed + chains}.
+The gamma variates are drawn on the log scale, so the draws differ
+slightly from the tutorial's. Default \code{B = 1000}.
+}
 
 The effects are effects only under causal sufficiency (no unmeasured
 common cause of the exposure and an outcome, or of two variables on a

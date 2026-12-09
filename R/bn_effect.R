@@ -8,16 +8,31 @@
 #' differs from do() when the exposure has parents, and the E-value of
 #' the risk ratio.
 #'
-#' The interval holds the structure fixed (method (a) of the tutorial,
-#' osf/R/07_uncertainty.R): `B` samples of size n are drawn from the
-#' fitted network, the parameters are re-estimated on each with the
-#' same Dirichlet prior, and the effects are recomputed. The samples are
-#' drawn in one L'Ecuyer-CMRG stream in the main process, so the result
-#' does not depend on `cores`; the caller's generator is restored. This
-#' interval ignores uncertainty about the structure: when the network
-#' has no directed path from the exposure to an outcome, the risk ratio
-#' is exactly 1 in every sample. Intervals that relearn the structure
-#' (`"pipeline"`) and Bayesian model averaging (`"bma"`) are planned.
+#' Three intervals are available, as in the tutorial
+#' (osf/R/07_uncertainty.R). All are percentile intervals, drawn on
+#' L'Ecuyer-CMRG streams in the main process, so the result does not
+#' depend on `cores`; the caller's generator is restored.
+#'
+#' * `"fixed"` (method (a)): `B` samples of size n are drawn from the
+#'   fitted network and the parameters re-estimated on each, with the
+#'   structure held fixed. It ignores uncertainty about the structure:
+#'   with no directed path from the exposure to an outcome, the risk
+#'   ratio is 1 in every sample. Default `B = 500`.
+#' * `"pipeline"` (method (b), or (c) when the fit used the soft tier
+#'   prior): the rows are resampled and the whole pipeline is rerun on
+#'   each resample, bootstrap averaging with `control$R_inner` inner
+#'   resamples included. A resample of n rows holds only about 63% of
+#'   distinct rows; the duplicates look like strong evidence to the
+#'   score, so the resample networks are denser than the fit and this
+#'   interval is overconfident about structure. Default `B = 200`.
+#' * `"bma"` (method (d)): DAGs are sampled from their posterior by
+#'   partition MCMC (BiDAG package) with the fit's BDe score and the
+#'   tier blacklist, `B` DAGs are taken evenly from the pooled chains,
+#'   and parameters are drawn from their Dirichlet posterior given each.
+#'   This is the preferred measure of structural uncertainty. Chain k
+#'   uses seed `seed + k - 1` and the parameter draws `seed + chains`.
+#'   The gamma variates are drawn on the log scale, so the draws differ
+#'   slightly from the tutorial's. Default `B = 1000`.
 #'
 #' The effects are effects only under causal sufficiency (no unmeasured
 #' common cause of the exposure and an outcome, or of two variables on a
@@ -37,19 +52,27 @@
 #' @param levels Outcome levels whose probability is reported: a named
 #'   character vector, one per outcome; by default the last level of
 #'   each outcome.
-#' @param interval `"fixed"` (structure fixed, parametric bootstrap) or
+#' @param interval `"fixed"`, `"pipeline"`, `"bma"` (see Details) or
 #'   `"none"`.
-#' @param B Number of parametric bootstrap samples.
+#' @param B Number of replicates: parametric samples, pipeline
+#'   resamples or posterior draws. By default 500, 200 or 1000.
+#' @param control Settings of the pipeline and BMA intervals, a list
+#'   with any of `R_inner` (inner bootstrap resamples, default 100),
+#'   `iterations` (MCMC iterations per chain, default 1e5), `stepsave`
+#'   (keep every `stepsave`-th DAG, default 50), `chains` (default 2) and
+#'   `burnin` (share of each chain discarded, default 0.2).
 #' @param conf Coverage of the percentile interval.
 #' @param seed A whole number; required for the interval.
-#' @param cores Number of cores for refitting the samples.
+#' @param cores Number of cores for the replicates (and the chains).
 #' @return An object of class `bn_effect`, printed and returned
 #'   invisibly: a data frame with one row per outcome (`outcome`,
 #'   `level`, `p_lo`, `p_hi`, `RD`, `RR`, the conditional `p_lo_cond`,
 #'   `p_hi_cond`, `RD_cond`, the number of directed `paths` from the
 #'   exposure, the interval limits `RD_lower`, `RD_upper`, `RR_lower`,
-#'   `RR_median`, `RR_upper`, `E_value` and `E_value_ci`), with the
-#'   bootstrap replicates in attribute `replicates`.
+#'   `RR_median`, `RR_upper`, `RR_one` (share of replicates with a risk
+#'   ratio of 1, that is no directed path), `E_value` and `E_value_ci`),
+#'   with the replicates in attribute `replicates` and the diagnostics of
+#'   the interval in attribute `diagnostics`.
 #' @references VanderWeele, T. J. and Ding, P. (2017). Sensitivity
 #'   analysis in observational research: introducing the E-value.
 #'   *Annals of Internal Medicine*, 167(4), 268-274.
@@ -67,14 +90,14 @@
 #' }
 #' @export
 bn_effect <- function(fit, exposure, outcomes = NULL, contrast = NULL,
-  levels = NULL, interval = c("fixed", "none"), B = 500, conf = 0.95,
-  seed = NULL, cores = 1) {
+  levels = NULL, interval = c("fixed", "pipeline", "bma", "none"),
+  B = NULL, conf = 0.95, seed = NULL, cores = 1, control = list()) {
   if (!inherits(fit, "bn_fit"))
     stop("`fit` must come from bn_learn().", call. = FALSE)
-  if (identical(interval, "pipeline") || identical(interval, "bma"))
-    stop("interval = \"", interval, "\" is not available yet; use ",
-      "\"fixed\" (structure held fixed) for now.", call. = FALSE)
   interval <- match.arg(interval)
+  ctrl <- effect_control(control)
+  if (is.null(B)) B <- c(fixed = 500, pipeline = 200, bma = 1000,
+    none = NA)[[interval]]
   data <- fit$data$data
   check_vars(exposure, names(data), "exposure", single = TRUE)
   if (is.null(outcomes)) outcomes <- setdiff(utils::tail(fit$data$tiers,
@@ -84,8 +107,9 @@ bn_effect <- function(fit, exposure, outcomes = NULL, contrast = NULL,
     stop("The exposure cannot also be an outcome.", call. = FALSE)
   contrast <- check_contrast(data, exposure, contrast)
   levels <- outcome_levels(data, outcomes, levels)
-  if (interval == "fixed") {
-    check_seed(seed, example = 20261223)
+  if (interval != "none") {
+    check_seed(seed, example = c(fixed = 20261223, pipeline = 20261224,
+      bma = 20261225)[[interval]])
     check_R(B)
     check_cores(cores)
     if (!is.numeric(conf) || length(conf) != 1 || conf <= 0 || conf >= 1)
@@ -106,20 +130,16 @@ bn_effect <- function(fit, exposure, outcomes = NULL, contrast = NULL,
     paths = vapply(outcomes, function(y) n_paths(dag, exposure, y),
       numeric(1)), row.names = NULL, stringsAsFactors = FALSE)
   reps <- NULL
-  if (interval == "fixed") {
-    n <- nrow(data)
-    sims <- withr::with_seed(seed, lapply(seq_len(B), function(b)
-      bnlearn::rbn(fitted, n = n)), .rng_kind = edubn_rng[1],
-      .rng_normal_kind = edubn_rng[2], .rng_sample_kind = edubn_rng[3])
-    one <- function(sim) {
-      f <- bnlearn::bn.fit(dag, sim, method = "bayes",
-        iss = fit$settings$param_iss)
-      e <- effect_probs(f, ev_lo, ev_hi, levels)
-      c(stats::setNames(e$p_hi - e$p_lo, paste0("RD.", outcomes)),
-        stats::setNames(e$p_hi / e$p_lo, paste0("RR.", outcomes)))
-    }
-    reps <- map_cores(sims, one, cores)
-    reps <- do.call(rbind, reps)
+  diag <- list()
+  if (interval != "none") {
+    iv <- switch(interval,
+      fixed = interval_fixed(fit, ev_lo, ev_hi, levels, B, seed, cores),
+      pipeline = interval_pipeline(fit, ev_lo, ev_hi, levels, B,
+        ctrl$R_inner, seed, cores),
+      bma = interval_bma(fit, ev_lo, ev_hi, levels, B, ctrl$iterations,
+        ctrl$stepsave, ctrl$chains, ctrl$burnin, seed, cores))
+    reps <- iv$reps
+    diag <- iv$diag
     a <- (1 - conf) / 2
     q <- function(v) pci(v, c(a, 0.5, 1 - a))
     rd <- vapply(outcomes, function(y) q(reps[, paste0("RD.", y)]),
@@ -131,9 +151,11 @@ bn_effect <- function(fit, exposure, outcomes = NULL, contrast = NULL,
     out$RR_lower <- rr[1, ]
     out$RR_median <- rr[2, ]
     out$RR_upper <- rr[3, ]
+    out$RR_one <- vapply(outcomes, function(y)
+      mean(abs(reps[, paste0("RR.", y)] - 1) < 1e-9), numeric(1))
   } else {
     out[c("RD_lower", "RD_upper", "RR_lower", "RR_median",
-      "RR_upper")] <- NA_real_
+      "RR_upper", "RR_one")] <- NA_real_
   }
   out$E_value <- e_value(out$RR)
   out$E_value_ci <- e_value_ci(out$RR, out$RR_lower, out$RR_upper)
@@ -142,9 +164,32 @@ bn_effect <- function(fit, exposure, outcomes = NULL, contrast = NULL,
     interval = interval, B = B, conf = conf, seed = seed,
     rng_kind = edubn_rng, n = nrow(data), nodes = ncol(data),
     support = fit$support, param_iss = fit$settings$param_iss,
-    replicates = reps, class = c("bn_effect", "data.frame"))
+    replicates = reps, diagnostics = diag, control = ctrl,
+    fit_arcs = bnlearn::arcs(dag), class = c("bn_effect", "data.frame"))
   print(out)
   invisible(out)
+}
+
+effect_control <- function(control) {
+  def <- list(R_inner = 100, iterations = 1e5, stepsave = 50, chains = 2,
+    burnin = 0.2)
+  if (!is.list(control) || (length(control) && is.null(names(control))))
+    stop("`control` must be a named list.", call. = FALSE)
+  bad <- setdiff(names(control), names(def))
+  if (length(bad))
+    stop("Unknown `control` setting(s): ", paste(bad, collapse = ", "),
+      ". Use: ", paste(names(def), collapse = ", "), ".", call. = FALSE)
+  out <- utils::modifyList(def, control)
+  whole <- c("R_inner", "iterations", "stepsave", "chains")
+  for (k in whole) if (!is.numeric(out[[k]]) || length(out[[k]]) != 1 ||
+    out[[k]] < 1 || out[[k]] != round(out[[k]]))
+    stop("control$", k, " must be a whole number of at least 1.",
+      call. = FALSE)
+  if (out$R_inner < 2)
+    stop("control$R_inner must be at least 2.", call. = FALSE)
+  if (!is.numeric(out$burnin) || out$burnin < 0 || out$burnin >= 1)
+    stop("control$burnin must be in [0, 1).", call. = FALSE)
+  out
 }
 
 # Exact P(y = level | do(ev)) for several outcomes: one junction
@@ -269,14 +314,30 @@ support_needed <- function(support, needed) {
 print.bn_effect <- function(x, ...) {
   ct <- attr(x, "contrast")
   ex <- attr(x, "exposure")
+  method <- attr(x, "interval")
+  iv <- method != "none"
+  dg <- attr(x, "diagnostics")
+  cl <- attr(x, "control")
+  rng <- sprintf("seed %s, RNG %s", format(attr(x, "seed")),
+    paste(attr(x, "rng_kind"), collapse = "/"))
   wrap(sprintf("edubn effect of do(%s): %s against %s (n = %d).",
     ex, ct[2], ct[1], attr(x, "n")))
-  iv <- attr(x, "interval") == "fixed"
+  desc <- switch(method,
+    none = "",
+    fixed = sprintf(" Interval: parametric bootstrap with the structure fixed, %d samples of %d refitted with iss %s (%s), %s%% percentile.",
+      attr(x, "B"), attr(x, "n"), format(attr(x, "param_iss")), rng,
+      format(100 * attr(x, "conf"))),
+    pipeline = sprintf(" Interval: full-pipeline bootstrap, %d resamples of the rows, each relearned with %d inner bootstrap resamples%s, averaged, extended and refitted (%s; one stream per resample), %s%% percentile.",
+      attr(x, "B"), cl$R_inner, if (dg$prior == "soft")
+        " under the soft tier prior" else "", rng,
+      format(100 * attr(x, "conf"))),
+    bma = sprintf(" Interval: Bayesian model averaging, partition MCMC (BiDAG) with BDe (chi = %s, edgepf = 1) and the hard tier blacklist, %d chains of %s iterations keeping every %dth DAG, %s%% burn-in: %d DAGs; %d taken evenly, with parameters drawn from their Dirichlet posterior (%s; chain k uses seed + k - 1), %s%% percentile.",
+      format(dg$chi), dg$chains, format(dg$iterations, big.mark = ",",
+        scientific = FALSE), dg$stepsave, format(100 * dg$burnin),
+      dg$n_pool, attr(x, "B"), rng, format(100 * attr(x, "conf")))
+  )
   wrap(paste0("Exact probabilities on the mutilated network (junction tree).",
-    if (iv) sprintf(" Interval: parametric bootstrap with the structure fixed, %d samples of %d refitted with iss %s (seed %s, RNG %s), %s%% percentile.",
-      attr(x, "B"), attr(x, "n"), format(attr(x, "param_iss")),
-      format(attr(x, "seed")), paste(attr(x, "rng_kind"), collapse = "/"),
-      format(100 * attr(x, "conf"))) else ""))
+    desc))
   cat("\n")
   y <- data.frame(outcome = paste0(x$outcome, " = ", x$level),
     `P(lo)` = fmt_p(x$p_lo), `P(hi)` = fmt_p(x$p_hi),
@@ -298,11 +359,45 @@ print.bn_effect <- function(x, ...) {
   }
   np <- x$paths == 0
   if (any(np))
-    wrap(sprintf("No directed path from %s to %s: the risk ratio is 1 by construction%s.",
+    wrap(sprintf("No directed path from %s to %s in the fitted network: the risk ratio is 1 by construction%s.",
       ex, paste(x$outcome[np], collapse = ", "),
-      if (iv) ", and the fixed-structure interval cannot show otherwise" else ""))
+      if (method == "fixed") ", and the fixed-structure interval cannot show otherwise" else ""))
+  pct <- function(v) sprintf("%.0f%%", 100 * v)
+  if (method %in% c("pipeline", "bma"))
+    wrap(sprintf("Risk ratio exactly 1 (no directed path from %s) in %s of the %s.",
+      ex, paste(sprintf("%s (%s)", pct(x$RR_one), x$outcome),
+        collapse = ", "), if (method == "bma") "posterior draws" else
+        "resample networks"))
+  if (method == "pipeline") {
+    fa <- nrow(attr(x, "fit_arcs"))
+    wrap(sprintf("Resample networks: median %s arcs (range %s to %s) against %d in the fit; %s denser than the fit. Distinct rows per resample: median %s of %d. Arc %s -> outcome present in %s. cextend() failed and arcs were oriented by tier order in %d resample(s).",
+      format(stats::median(dg$arcs)), min(dg$arcs), max(dg$arcs), fa,
+      pct(mean(dg$arcs > fa)), format(stats::median(dg$rows)), attr(x, "n"),
+      ex, paste(sprintf("%s (%s)", pct(dg$arc), names(dg$arc)),
+        collapse = ", "), dg$repaired))
+    wrap("Duplicated rows look like strong evidence to the score, so resample networks are denser than the fit and this interval is overconfident about structure; interval = \"bma\" measures structural uncertainty better.")
+  }
+  if (method == "bma") {
+    ep <- dg$edge_prob
+    adj <- ep + t(ep)
+    fa <- attr(x, "fit_arcs")
+    pa <- adj[fa]
+    low <- order(pa)[pa[order(pa)] < 0.5]
+    wrap(sprintf("Posterior probability of the arc %s -> outcome: %s. Adjacencies with posterior probability above .5: %d (the fit has %d arcs)%s.",
+      ex, paste(sprintf("%s (%s)", fmt_p(dg$arc), names(dg$arc)),
+        collapse = ", "), sum(adj[upper.tri(adj)] > 0.5), nrow(fa),
+      if (length(low)) paste0("; fitted arcs whose adjacency has posterior probability below .5: ",
+        paste(sprintf("%s -> %s (%s)", fa[low, 1], fa[low, 2],
+          fmt_p(pa[low])), collapse = ", ")) else ""))
+    if (dg$prior == "soft")
+      wrap("The fit used the soft tier prior; the MCMC uses the hard blacklist.")
+  }
+  if (isTRUE(dg$unobserved > 0))
+    wrap(sprintf("In %d of the %s a level of some variable did not occur; the Dirichlet prior filled those cells (bnlearn's warnings were silenced).",
+      dg$unobserved, if (method == "fixed") "samples" else "resamples"))
   wrap("Reading: effects under causal sufficiency (no unmeasured common cause of the exposure and an outcome, or of variables on a path between them) and the stated tier order, and only as well as the structure was learned. The E-value is the risk ratio an unmeasured confounder would need with both the exposure and the outcome to explain the estimate away.")
-  if (iv) wrap("The fixed-structure interval ignores uncertainty about the structure itself.")
+  if (method == "fixed")
+    wrap("The fixed-structure interval ignores uncertainty about the structure itself.")
   wrap(support_needed(attr(x, "support"), "interventional"))
   invisible(x)
 }

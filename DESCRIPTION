@@ -16,7 +16,8 @@ Config/roxygen2/version: 8.1.1
 Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)
-Suggests: 
+Suggests:
+    BiDAG,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Imports: 
