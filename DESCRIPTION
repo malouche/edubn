@@ -33,3 +33,5 @@ Imports:
     utils,
     withr
 VignetteBuilder: knitr
+URL: https://github.com/malouche/edubn
+BugReports: https://github.com/malouche/edubn/issues

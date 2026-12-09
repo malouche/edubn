@@ -27,6 +27,14 @@ functions.
 See \code{vignette("edubn")} for a worked example on the synthetic file
 that ships with the package.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/malouche/edubn}
+  \item Report bugs at \url{https://github.com/malouche/edubn/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Dhafer Malouche \email{dfmalouche@gmail.com}
 
