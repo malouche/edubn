@@ -4,9 +4,28 @@
 \name{edubn-package}
 \alias{edubn}
 \alias{edubn-package}
-\title{edubn: Tiered Categorical Bayesian Networks for Education Equity Research}
+\title{edubn: tiered categorical Bayesian networks for education equity
+research}
 \description{
-Runs the tiered categorical Bayesian-network workflow of a tutorial on equity questions in education: tier blacklists, bootstrap-averaged structure learning, exact interventional queries on the mutilated network, intervals and a reporting checklist. Every learning function prints the diagnostics a reader needs to judge the result.
+edubn runs the workflow of the tutorial on tiered categorical
+Bayesian networks: \code{\link[=bn_data]{bn_data()}} reads the file and builds the tier
+blacklist, \code{\link[=bn_learn]{bn_learn()}} learns a bootstrap-averaged network,
+\code{\link[=bn_sensitivity]{bn_sensitivity()}} relearns it under other settings, \code{\link[=bn_ask]{bn_ask()}} and
+\code{\link[=bn_ci_test]{bn_ci_test()}} answer the equity questions, \code{\link[=bn_effect]{bn_effect()}} gives
+interventional effects with intervals, \code{\link[=bn_sample_size]{bn_sample_size()}} and
+\code{\link[=bn_power]{bn_power()}} say what the sample size supports, \code{\link[=bn_check]{bn_check()}} runs
+the verification checklist, \code{\link[=bn_synthetic]{bn_synthetic()}} draws a synthetic file
+and \code{\link[=bn_report]{bn_report()}} writes a Word report.
+}
+\details{
+Every function that draws random numbers takes a required seed, uses
+the L'Ecuyer-CMRG generator for its own draws and restores the
+caller's random-number state. gRbase is used through its namespace
+only and is never left attached, so it cannot mask bnlearn's
+functions.
+
+See \code{vignette("edubn")} for a worked example on the synthetic file
+that ships with the package.
 }
 \author{
 \strong{Maintainer}: Dhafer Malouche \email{dfmalouche@gmail.com}
