@@ -68,6 +68,7 @@ tut_bn_fit <- function() {
   f$network <- tf$dag
   f$fitted <- tf$fit
   f$orientation <- orientation(tf$dag, f$strength, f$data$tier_of)
+  f$sparse <- sparse_cells(tf$dag, f$data$data)
   f
 }
 
