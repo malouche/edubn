@@ -1,0 +1,33 @@
+url: ~
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, news]
+    right: [github]
+
+reference:
+- title: Data and structure
+  desc: Read the file, build the tier blacklist and learn the network.
+  contents:
+  - bn_data
+  - bn_learn
+  - summary.bn_fit
+  - plot.bn_fit
+  - bn_sensitivity
+- title: Equity questions and effects
+  contents:
+  - bn_ask
+  - bn_ci_test
+  - bn_effect
+- title: Sample size, verification and release
+  contents:
+  - bn_sample_size
+  - bn_power
+  - bn_check
+  - bn_synthetic
+  - bn_report
+- title: Package
+  contents:
+  - edubn-package

@@ -3,3 +3,6 @@
 ^SPEC\.md$
 ^tools$
 ^\.gitattributes$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
