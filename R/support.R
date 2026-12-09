@@ -65,5 +65,7 @@ format_support <- function(s) {
 }
 
 # Probability without the leading zero, as in the tutorial.
-fmt_p <- function(x, digits = 3)
+fmt_p <- function(x, digits = 3) {
+  x[!is.na(x) & abs(x) < 0.5 * 10^-digits] <- 0  # no "-.000"
   sub("^(-?)0\\.", "\\1.", formatC(x, format = "f", digits = digits))
+}

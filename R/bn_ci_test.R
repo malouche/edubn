@@ -45,10 +45,17 @@
 #'   seed = 1)
 #' @export
 bn_ci_test <- function(fit, x, y, z = NULL, B = 50000, seed) {
+  if (missing(seed)) seed <- NULL
+  out <- ci_tests(fit, x, y, z, B, seed)
+  print(out)
+  invisible(out)
+}
+
+# The tests of bn_ci_test(), without printing.
+ci_tests <- function(fit, x, y, z = NULL, B = 50000, seed = NULL) {
   d <- if (inherits(fit, "bn_fit")) fit$data else fit
   if (!inherits(d, "bn_data"))
     stop("`fit` must come from bn_learn() or bn_data().", call. = FALSE)
-  if (missing(seed)) seed <- NULL
   check_seed(seed, example = 20261213)
   if (!is.numeric(B) || length(B) != 1 || is.na(B) || B < 1 || B != round(B))
     stop("`B` must be a whole number of at least 1.", call. = FALSE)
@@ -117,10 +124,8 @@ bn_ci_test <- function(fit, x, y, z = NULL, B = 50000, seed) {
     out$dsep <- NA
     out$strength <- NA_real_
   }
-  out <- structure(out, B = B, seed = seed, rng_kind = edubn_rng,
+  structure(out, B = B, seed = seed, rng_kind = edubn_rng,
     n = nrow(data), class = c("bn_ci_test", "data.frame"))
-  print(out)
-  invisible(out)
 }
 
 # Share of expected counts below 5 in the x-by-y table of each

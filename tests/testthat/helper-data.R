@@ -58,3 +58,23 @@ quick_fit <- function(R = 20, seed = 20261211, ...) {
   out <- capture_output(f <- bn_learn(dat(), R = R, seed = seed, ...))
   f
 }
+
+# A bn_fit whose network and parameters are the tutorial's
+# relearned network (from the stored arc list); its strengths
+# come from a short run and are not the tutorial's.
+tut_bn_fit <- function() {
+  f <- quick_fit(R = 5)
+  tf <- tut_fit()
+  f$network <- tf$dag
+  f$fitted <- tf$fit
+  f$orientation <- orientation(tf$dag, f$strength, f$data$tier_of)
+  f
+}
+
+# The full R = 500 fit of Box 1, computed once per test run.
+.edubn_cache <- new.env()
+full_fit <- function() {
+  if (is.null(.edubn_cache$fit))
+    .edubn_cache$fit <- quick_fit(R = 500, seed = ref$seeds[["relearn"]])
+  .edubn_cache$fit
+}
