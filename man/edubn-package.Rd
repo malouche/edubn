@@ -30,6 +30,7 @@ that ships with the package.
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://malouche.github.io/edubn/}
   \item \url{https://github.com/malouche/edubn}
   \item Report bugs at \url{https://github.com/malouche/edubn/issues}
 }
