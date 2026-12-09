@@ -45,3 +45,16 @@ not_attached <- function()
 
 # Printed output with line wrapping removed
 squish <- function(x) gsub("\\s+", " ", paste(x, collapse = " "))
+
+# The synthetic file as a bn_data object, without printing
+dat <- function() {
+  out <- capture_output(d <- bn_data(syn_file(), tut_tiers,
+    levels = tut_levels))
+  d
+}
+
+# A short bn_learn() run, without printing
+quick_fit <- function(R = 20, seed = 20261211, ...) {
+  out <- capture_output(f <- bn_learn(dat(), R = R, seed = seed, ...))
+  f
+}

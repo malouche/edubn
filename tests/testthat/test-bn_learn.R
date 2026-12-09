@@ -1,9 +1,3 @@
-dat <- function() {
-  out <- capture_output(d <- bn_data(syn_file(), tut_tiers,
-    levels = tut_levels))
-  d
-}
-
 test_that("bn_learn checks its input", {
   d <- dat()
   expect_error(bn_learn(syn_data(), seed = 1), "must come from bn_data")

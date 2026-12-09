@@ -67,21 +67,14 @@ bn_learn <- function(d, algorithm = c("tabu", "hc"),
   if (!inherits(d, "bn_data"))
     stop("`d` must come from bn_data(), which checks the variables and ",
       "builds the tier blacklist.", call. = FALSE)
-  if (missing(seed) || !is.numeric(seed) || length(seed) != 1 ||
-    is.na(seed) || seed != round(seed))
-    stop("Set `seed` to a whole number (for example seed = 20261211) ",
-      "so that the bootstrap can be reproduced.", call. = FALSE)
+  if (missing(seed)) seed <- NULL
+  check_seed(seed)
   algorithm <- match.arg(algorithm)
   score <- match.arg(score)
   prior <- match.arg(prior)
-  if (!is.numeric(R) || length(R) != 1 || R < 2 || R != round(R))
-    stop("`R` must be a whole number of at least 2.", call. = FALSE)
-  if (!(identical(threshold, "data") || (is.numeric(threshold) &&
-    length(threshold) == 1 && threshold > 0 && threshold < 1)))
-    stop("`threshold` must be \"data\" or a number between 0 and 1.",
-      call. = FALSE)
-  if (!is.numeric(cores) || length(cores) != 1 || cores < 1)
-    stop("`cores` must be a whole number of at least 1.", call. = FALSE)
+  check_R(R)
+  check_threshold(threshold)
+  check_cores(cores)
   if (score == "bde" && (!is.numeric(iss) || iss <= 0))
     stop("`iss` must be a positive number.", call. = FALSE)
   if (prior == "soft" && score != "bde")
@@ -99,18 +92,9 @@ bn_learn <- function(d, algorithm = c("tabu", "hc"),
   if (score == "bde") args$iss <- iss
   cpdag <- prior == "hard"
 
-  # Bootstrap: resample rows and shuffle columns exactly as
-  # bnlearn::boot.strength() does, under L'Ecuyer-CMRG, restoring
-  # the caller's generator afterwards.
-  rng <- c("L'Ecuyer-CMRG", "Inversion", "Rejection")
-  draws <- withr::with_seed(seed, lapply(seq_len(R), function(r)
-    list(rows = sample(nrow(data), nrow(data), replace = TRUE),
-      cols = sample(ncol(data), ncol(data)))),
-    .rng_kind = rng[1], .rng_normal_kind = rng[2],
-    .rng_sample_kind = rng[3])
-  nets <- learn_resamples(draws, data, algorithm, args, cpdag,
-    as.integer(cores))
-  bs <- bnlearn::custom.strength(nets, nodes = nodes, cpdag = FALSE)
+  boot <- boot_learn(data, algorithm, args, cpdag, R, seed, cores)
+  nets <- boot$nets
+  bs <- boot$strength
   thr <- if (identical(threshold, "data")) attr(bs, "threshold") else
     threshold
 
@@ -142,7 +126,7 @@ bn_learn <- function(d, algorithm = c("tabu", "hc"),
       threshold = thr, prior = prior,
       back = if (prior == "soft") back else NA, cpdag = cpdag,
       param_method = "bayes", param_iss = param_iss, seed = seed,
-      rng_kind = rng, cores = as.integer(cores),
+      rng_kind = edubn_rng, cores = as.integer(cores),
       bnlearn = as.character(utils::packageVersion("bnlearn")),
       n = nrow(data), nodes = length(nodes))),
     class = "bn_fit")
@@ -150,13 +134,43 @@ bn_learn <- function(d, algorithm = c("tabu", "hc"),
   invisible(out)
 }
 
+# Bootstrap: resample rows and shuffle columns exactly as
+# bnlearn::boot.strength() does, under L'Ecuyer-CMRG, restoring
+# the caller's generator afterwards. Returns the resample networks
+# and their strengths.
+boot_learn <- function(data, algorithm, args, cpdag, R, seed, cores) {
+  rng <- edubn_rng
+  draws <- withr::with_seed(seed, lapply(seq_len(R), function(r)
+    list(rows = sample(nrow(data), nrow(data), replace = TRUE),
+      cols = sample(ncol(data), ncol(data)))),
+    .rng_kind = rng[1], .rng_normal_kind = rng[2],
+    .rng_sample_kind = rng[3])
+  nets <- learn_resamples(draws, data, algorithm, args, cpdag,
+    as.integer(cores))
+  list(nets = nets,
+    conflicts = vapply(nets, function(n) attr(n, "conflicts"), integer(1)),
+    strength = bnlearn::custom.strength(nets, nodes = names(data),
+      cpdag = FALSE))
+}
+
+edubn_rng <- c("L'Ecuyer-CMRG", "Inversion", "Rejection")
+
 # Learn one network per resample. The learning itself draws no
 # random numbers, so cores only changes the speed.
 learn_resamples <- function(draws, data, algorithm, args, cpdag, cores) {
   one <- function(dr) {
-    net <- do.call(utils::getFromNamespace(algorithm, "bnlearn"),
-      c(list(x = data[dr$rows, dr$cols, drop = FALSE]), args))
+    # PC-stable warns once per conflicting v-structure; count them.
+    conflicts <- 0L
+    net <- withCallingHandlers(
+      do.call(utils::getFromNamespace(algorithm, "bnlearn"),
+        c(list(x = data[dr$rows, dr$cols, drop = FALSE]), args)),
+      warning = function(w) if (grepl("^vstructure .* is not applicable",
+        conditionMessage(w))) {
+        conflicts <<- conflicts + 1L
+        invokeRestart("muffleWarning")
+      })
     if (cpdag) net <- bnlearn::cpdag(net, wlbl = TRUE)
+    attr(net, "conflicts") <- conflicts
     net
   }
   if (cores <= 1) return(lapply(draws, one))
