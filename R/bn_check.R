@@ -155,9 +155,9 @@ check_items <- function(fit, reported_arcs = NULL, tests = NULL,
   un <- o[!o$identified, , drop = FALSE]
   rows[[8]] <- item("Orientation", if (nrow(un)) "flag" else "ok",
     if (!nrow(o)) "No arc inside a tier." else paste0(sprintf(
-      "%d within-tier arc(s); not identified (direction probability .4 to .6): ",
-      nrow(o)), if (nrow(un)) paste(sprintf("%s -> %s (%s)", un$from, un$to,
-        fmt_p(un$direction)), collapse = ", ") else "none", "."))
+      "%d within-tier arc(s), %d not identified (direction probability .4 to .6)%s",
+      nrow(o), nrow(un), if (nrow(un)) ": " else ""), if (nrow(un)) paste(sprintf("%s -> %s (%s)", un$from, un$to,
+        fmt_p(un$direction)), collapse = ", ") else "", "."))
   # 9. Interventional computation
   has_pa <- names(fit$data$data)[vapply(names(fit$data$data), function(v)
     length(bnlearn::parents(dag, v)) > 0, logical(1))]
