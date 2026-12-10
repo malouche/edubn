@@ -37,12 +37,6 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Dhafer Malouche \email{dfmalouche@gmail.com}
-
-Authors:
-\itemize{
-  \item Dhafer Malouche \email{dfmalouche@gmail.com}
-}
-
+Dhafer Malouche (\url{https://dhafermalouche.net})
 }
 \keyword{internal}

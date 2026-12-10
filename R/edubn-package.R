@@ -20,6 +20,8 @@
 #' See `vignette("edubn")` for a worked example on the synthetic file
 #' that ships with the package.
 #'
+#' @author Dhafer Malouche (\url{https://dhafermalouche.net})
+#'
 #' @keywords internal
 "_PACKAGE"
 

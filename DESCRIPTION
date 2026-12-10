@@ -2,7 +2,7 @@ Package: edubn
 Title: Tiered Categorical Bayesian Networks for Education Equity Research
 Version: 0.0.0.9000
 Authors@R: 
-    person("Dhafer", "Malouche", , "dfmalouche@gmail.com", role = c("aut", "cre"))
+    person("Dhafer", "Malouche", , "dhafer.malouche@qu.edu.qa", role = c("aut", "cre"))
 Description: Runs the tiered categorical Bayesian-network workflow of a
     tutorial on equity questions in education: tier blacklists,
     bootstrap-averaged structure learning, exact interventional queries on

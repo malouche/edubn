@@ -2,6 +2,10 @@ url: https://malouche.github.io/edubn/
 template:
   bootstrap: 5
 
+authors:
+  Dhafer Malouche:
+    href: https://dhafermalouche.net
+
 navbar:
   structure:
     left: [intro, reference, news]
