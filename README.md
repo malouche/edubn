@@ -65,6 +65,8 @@ bn_check(fit, effects = eff)                     # the twelve-item checklist
 bn_report(fit, "edubn_report.docx", sensitivity = sens, effects = eff)
 ```
 
+If you would rather not write the calls by hand, the [code helper](https://malouche.github.io/edubn/code-helper.html) on the package site writes this script from a short form. It runs in your browser and does not send your file anywhere.
+
 Every function that draws random numbers requires a seed. It sets the
 L'Ecuyer-CMRG generator for its own draws and leaves the caller's
 random-number state unchanged, so results do not depend on the number
