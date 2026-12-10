@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>edubn code helper</title>
+<meta name="description" content="Fill in a short form and get the R code for the edubn workflow, ready to paste into RStudio.">
+<style>
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --ink: #1d2733; --muted: #5b6776;
+  --line: #d9dee5; --accent: #1f5f8b; --accent-ink: #ffffff;
+  --code-bg: #101a24; --code-ink: #e6edf3; --code-str: #9fd3a8;
+  --code-com: #8fa3b8; --warn-bg: #fff6e0; --warn-line: #e3b341;
+  --ok-bg: #e8f4ec; --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11171d; --card: #1a232d; --ink: #e6edf3; --muted: #9aa8b8;
+    --line: #2d3946; --accent: #6db3e0; --accent-ink: #0b1218;
+    --code-bg: #0b1117; --code-ink: #e6edf3; --code-str: #9fd3a8;
+    --code-com: #7f93a8; --warn-bg: #3a3014; --warn-line: #b08a1e;
+    --ok-bg: #16301f;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--accent); }
+header.top { padding: 22px 20px 6px; max-width: 1240px; margin: 0 auto; }
+header.top h1 { margin: 0 0 4px; font-size: 1.5rem; }
+header.top p { margin: 0; color: var(--muted); max-width: 70ch; }
+header.top .nav { font-size: .9rem; margin-bottom: 10px; }
+.wrap {
+  max-width: 1240px; margin: 0 auto; padding: 14px 20px 40px;
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px; align-items: start;
+}
+@media (max-width: 960px) { .wrap { grid-template-columns: 1fr; } }
+.card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px;
+}
+.card h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.card h2 .n {
+  display: inline-block; width: 1.5em; height: 1.5em; line-height: 1.5em;
+  text-align: center; border-radius: 50%; background: var(--accent);
+  color: var(--accent-ink); font-size: .85rem; margin-right: 8px;
+}
+.hint { color: var(--muted); font-size: .9rem; margin: 2px 0 10px; }
+label { display: block; font-size: .9rem; margin: 8px 0 3px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+.row > div { flex: 1 1 150px; min-width: 0; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 7px 9px; font: inherit; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 7px;
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+.check { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+.check input { margin-top: 5px; }
+.check label { margin: 0; font-size: 1rem; }
+.opts {
+  margin: 2px 0 12px 26px; padding: 10px 12px; border-left: 3px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  border-radius: 0 7px 7px 0;
+}
+.opts[hidden] { display: none; }
+table.vars { width: 100%; border-collapse: collapse; font-size: .92rem; }
+table.vars th {
+  text-align: left; font-weight: 600; padding: 4px 6px;
+  border-bottom: 1px solid var(--line); color: var(--muted);
+}
+table.vars td { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.vars td.name { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+table.vars select, table.vars input { padding: 4px 6px; }
+.flag { color: #b45309; font-size: .82rem; }
+@media (prefers-color-scheme: dark) { .flag { color: #f0b04a; } }
+button {
+  font: inherit; cursor: pointer; border-radius: 7px; padding: 7px 14px;
+  border: 1px solid var(--accent); background: var(--accent);
+  color: var(--accent-ink);
+}
+button.secondary { background: transparent; color: var(--accent); }
+button:hover { filter: brightness(1.08); }
+.out { position: sticky; top: 12px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.bar .spacer { flex: 1; }
+pre.code {
+  margin: 0; padding: 14px 16px; background: var(--code-bg); color: var(--code-ink);
+  border-radius: var(--radius); overflow: auto; max-height: 62vh;
+  font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; tab-size: 2;
+}
+pre.code .s { color: var(--code-str); }
+pre.code .c { color: var(--code-com); }
+.notes { margin-top: 10px; }
+.note {
+  background: var(--warn-bg); border: 1px solid var(--warn-line);
+  border-radius: 8px; padding: 8px 12px; margin: 6px 0; font-size: .92rem;
+}
+.note.ok { background: var(--ok-bg); border-color: var(--line); }
+.privacy { font-size: .85rem; color: var(--muted); margin-top: 12px; }
+.sr { position: absolute; left: -9999px; }
+.status { font-size: .9rem; color: var(--muted); }
+details summary { cursor: pointer; color: var(--accent); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="nav"><a href="index.html">&larr; edubn documentation</a></div>
+  <h1>edubn code helper</h1>
+  <p>Describe your survey and what you want to run. The page writes the R code. Copy it into RStudio and run it from top to bottom.</p>
+</header>
+
+<noscript><div class="wrap"><div class="card">This page needs JavaScript to write the code.</div></div></noscript>
+
+<main class="wrap">
+<div id="form">
+
+  <section class="card" aria-labelledby="h1">
+    <h2 id="h1"><span class="n">1</span>Your data</h2>
+    <p class="hint">One row per respondent, one column per variable, all categorical.</p>
+    <div class="check"><input type="radio" name="src" id="src-ex" value="example" checked>
+      <label for="src-ex">Use the example file that comes with edubn (synthetic, 92 rows)</label></div>
+    <div class="check"><input type="radio" name="src" id="src-my" value="mine">
+      <label for="src-my">Use my own CSV file</label></div>
+    <div id="mine" class="opts" hidden>
+      <label for="file">Read the column names from your file (optional)</label>
+      <input type="file" id="file" accept=".csv,.txt,text/csv">
+      <p class="hint">The file is read on this page only. Nothing is uploaded or stored.</p>
+      <label for="cols">Or paste the column names</label>
+      <textarea id="cols" rows="3" placeholder="Gender, FamilyEcon, SchoolType, Score"></textarea>
+      <div class="status" id="colsmsg" aria-live="polite"></div>
+      <details style="margin-top:6px"><summary>Where do I get the column names?</summary>
+        <ul class="hint">
+          <li>From a spreadsheet: select the header row, copy, and paste here.</li>
+          <li>From R: run <code>dput(names(read.csv("your_file.csv")))</code> and paste what it prints.</li>
+          <li>Or type them, separated by commas, semicolons or new lines. A name that contains a space needs commas or quotes around it.</li>
+        </ul>
+      </details>
+      <label for="path">Where the file is, as R should read it</label>
+      <input type="text" id="path" placeholder="~/Documents/survey.csv">
+      <div class="check"><input type="checkbox" id="choose"><label for="choose">Let me pick the file in a window when I run the code</label></div>
+    </div>
+    <p style="margin:10px 0 0"><button type="button" class="secondary" id="demo">Fill in the tutorial example</button></p>
+  </section>
+
+  <section class="card" aria-labelledby="h2">
+    <h2 id="h2"><span class="n">2</span>Variables and tiers</h2>
+    <p class="hint">A tier is a group of variables that come before the next one. An arrow may never point from a later tier back to an earlier one. Typical order: background, schooling, technology use, outcomes.</p>
+    <div class="row">
+      <div><label for="ntiers">Number of tiers</label>
+        <select id="ntiers"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
+      <div><label>&nbsp;</label>
+        <div class="check"><input type="checkbox" id="setlev" checked><label for="setlev">Set the order of the levels</label></div></div>
+    </div>
+    <p class="hint" id="levhint">Write each variable's levels from lowest to highest, separated by commas. The last level is the one reported as the &ldquo;top&rdquo; level.</p>
+    <div id="vartable"></div>
+    <div id="dataline" class="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h3">
+    <h2 id="h3"><span class="n">3</span>What to run</h2>
+    <p class="hint">The network is always learned. Tick what you want after it.</p>
+
+    <div class="row">
+      <div><label for="seed">Seed (write it in your report)</label><input type="number" id="seed"></div>
+      <div><label for="R">Bootstrap resamples</label><input type="number" id="R" value="500" min="10"></div>
+      <div><label for="cores">Cores</label><input type="number" id="cores" value="1" min="1"></div>
+    </div>
+    <div class="row">
+      <div><label for="algo">Search</label><select id="algo"><option value="tabu">tabu</option><option value="hc">hill climbing</option></select></div>
+      <div><label for="score">Score</label><select id="score"><option value="bde">BDe</option><option value="bic">BIC</option></select></div>
+    </div>
+    <div class="check"><input type="checkbox" id="show" checked><label for="show">Show a summary table and a plot of the network</label></div>
+
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+
+    <div class="check"><input type="checkbox" id="sz"><label for="sz">How many respondents do I need? (<code>bn_sample_size</code>)</label></div>
+    <div id="o-sz" class="opts" hidden><div class="row">
+      <div><label for="sz-n">Respondents (n)</label><input type="number" id="sz-n" min="1"></div>
+      <div><label for="sz-p">Variables (p)</label><input type="number" id="sz-p" min="2"></div>
+      <div><label for="sz-e">Effect size</label><select id="sz-e"><option>weak</option><option selected>moderate</option><option>strong</option></select></div>
+    </div><p class="hint">Leave n and p empty to take them from your file.</p></div>
+
+    <div class="check"><input type="checkbox" id="sens"><label for="sens">Does the network depend on my settings? (<code>bn_sensitivity</code>)</label></div>
+
+    <div class="check"><input type="checkbox" id="ask"><label for="ask">Answer one of the six equity questions (<code>bn_ask</code>)</label></div>
+    <div id="o-ask" class="opts" hidden>
+      <label for="q">Question</label>
+      <select id="q">
+        <option value="decoupling">Decoupling: are x and z independent?</option>
+        <option value="screening_off">Screening off: does z screen off x?</option>
+        <option value="channel_exclusivity">Channel: does x act directly or through others?</option>
+        <option value="compensability">Compensability: can z make up for x?</option>
+        <option value="leverage">Leverage: which single change moves an outcome most?</option>
+        <option value="access_vs_engagement">Access versus engagement: is the use variable x linked to the others?</option>
+      </select>
+      <div class="row"><div id="q-x-w"><label for="q-x" id="q-x-l">x</label><select id="q-x"></select></div>
+      <div id="q-z-w"><label for="q-z" id="q-z-l">z</label><select id="q-z"></select></div></div>
+    </div>
+
+    <div class="check"><input type="checkbox" id="ci"><label for="ci">Test one conditional independence (<code>bn_ci_test</code>)</label></div>
+    <div id="o-ci" class="opts" hidden><div class="row">
+      <div><label for="ci-x">x</label><select id="ci-x"></select></div>
+      <div><label for="ci-y">y</label><select id="ci-y"></select></div>
+      <div><label for="ci-z">Given (optional)</label><input type="text" id="ci-z" placeholder="SchoolType, SchoolLang"></div>
+    </div></div>
+
+    <div class="check"><input type="checkbox" id="eff"><label for="eff">Effect of an intervention, with an interval (<code>bn_effect</code>)</label></div>
+    <div id="o-eff" class="opts" hidden>
+      <div class="row">
+        <div><label for="e-x">Exposure</label><select id="e-x"></select></div>
+        <div><label for="e-i">Interval</label><select id="e-i">
+          <option value="fixed">fixed structure (fast)</option>
+          <option value="pipeline">whole pipeline (slower)</option>
+          <option value="bma">model averaged (slowest, needs BiDAG)</option>
+          <option value="none">none</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="e-lo">Lower level (optional)</label><input type="text" id="e-lo" placeholder="first level"></div>
+        <div><label for="e-hi">Higher level (optional)</label><input type="text" id="e-hi" placeholder="last level"></div>
+      </div>
+    </div>
+
+    <div class="check"><input type="checkbox" id="chk"><label for="chk">Run the verification checklist (<code>bn_check</code>)</label></div>
+    <div class="check"><input type="checkbox" id="pow"><label for="pow">What can my network recover at this n? (<code>bn_power</code>, slow)</label></div>
+    <div class="check"><input type="checkbox" id="syn"><label for="syn">Draw a synthetic file and check what it discloses (<code>bn_synthetic</code>)</label></div>
+    <div class="check"><input type="checkbox" id="rep"><label for="rep">Write a Word report (<code>bn_report</code>)</label></div>
+    <div id="o-rep" class="opts" hidden>
+      <label for="rep-f">File name</label><input type="text" id="rep-f" value="edubn_report.docx">
+    </div>
+
+    <div id="o-out" class="opts" style="margin-left:0;border-left:0;padding:0;background:none">
+      <label for="out-y">Outcome variables (used by the question, the effect and the report)</label>
+      <div id="outcomes"></div>
+    </div>
+  </section>
+
+</div>
+
+<aside class="out" aria-labelledby="h4">
+  <div class="card">
+    <h2 id="h4">Your R code</h2>
+    <div class="bar">
+      <button type="button" id="copy">Copy code</button>
+      <button type="button" class="secondary" id="dl">Download .R file</button>
+      <span class="spacer"></span><span class="status" id="copied" role="status"></span>
+    </div>
+    <pre class="code" id="code" tabindex="0" aria-label="Generated R code"></pre>
+    <div class="notes" id="notes"></div>
+    <p class="privacy">This page runs in your browser. It does not send your file or your choices anywhere.</p>
+  </div>
+</aside>
+</main>
+
+<script>
+// BEGIN CORE
+// Everything between BEGIN CORE and END CORE is plain JavaScript with no
+// access to the page, so it can be tested on its own.
+function q(s) {
+  return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+}
+function cvec(a) { return 'c(' + a.map(q).join(', ') + ')'; }
+function one(a) { return a.length === 1 ? q(a[0]) : cvec(a); }
+
+// Greedy line filling: pieces are joined by single spaces.
+function fill(head, pieces, width, indent) {
+  var lines = [], cur = head;
+  pieces.forEach(function (p) {
+    var sep = (cur === head || cur === indent) ? '' : ' ';
+    if (cur.length + sep.length + p.length > width && cur !== head && cur !== indent) {
+      lines.push(cur); cur = indent + p;
+    } else cur += sep + p;
+  });
+  lines.push(cur);
+  return lines.join('\n');
+}
+function call(lhs, fn, args) {
+  var oneLine = lhs + fn + '(' + args.join(', ') + ')';
+  if (oneLine.length <= 78) return oneLine;
+  var pieces = args.map(function (a, i) { return a + (i < args.length - 1 ? ',' : ')'); });
+  return fill(lhs + fn + '(', pieces, 78, '  ');
+}
+function assignVec(name, items) {
+  var pieces = items.map(function (x, i) { return q(x) + (i < items.length - 1 ? ',' : ')'); });
+  return fill(name + ' <- c(', pieces, 78, '  ');
+}
+function parseLevels(txt) {
+  var seen = {}, out = [];
+  String(txt || '').split(',').forEach(function (x) {
+    x = x.trim();
+    if (x !== '' && !seen[x]) { seen[x] = 1; out.push(x); }
+  });
+  return out;
+}
+function isMissing(v) { return v === '' || v === 'NA'; }
+
+// Column names from whatever the user pasted: a spreadsheet header row
+// (tabs), a comma or semicolon list, one name per line, the output of
+// dput(names(x)) or names(x) in R. Returns {names, dups}.
+function parseNames(text) {
+  text = String(text || '').replace(/^\uFEFF/, '');
+  var out = [];
+  var t = text.replace(/^\s*\[\d+\]\s*/gm, '');
+  // Single quotes count as quoting only when they wrap a whole item, so an
+  // apostrophe inside a name (Student's score) stays part of the name.
+  var dq = /"/.test(t), sq = /(^|[\s,;(])'[^']*'(?=[\s,;)]|$)/.test(t);
+  if (dq || sq) {
+    if (/^\s*c\(/.test(t)) t = t.replace(/^\s*c\(/, '').replace(/\)\s*$/, '');
+    var re = sq ? /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^,;\t\r\n"']+)/g
+                : /"((?:[^"\\]|\\.)*)"|((?!))|([^,;\t\r\n"]+)/g, m;
+    while ((m = re.exec(t)) !== null) {
+      if (m[1] !== undefined) out.push(m[1].replace(/\\(["'\\])/g, '$1'));
+      else if (m[2] !== undefined) out.push(m[2].replace(/\\(["'\\])/g, '$1'));
+      else out.push(m[3]);
+    }
+  } else if (/[\t\n\r,;]/.test(t)) out = t.split(/[\t\n\r,;]+/);
+  else out = t.split(/\s+/);
+  var seen = {}, names = [], dups = 0;
+  out.forEach(function (x) {
+    x = x.trim();
+    if (x === '') return;
+    if (seen[x]) { dups++; return; }
+    seen[x] = 1; names.push(x);
+  });
+  return { names: names, dups: dups };
+}
+
+// s: the state of the form. Returns {code, notes:[{text, ok}]}.
+function generate(s) {
+  var L = [], N = [];
+  var used = s.vars.filter(function (v) { return v.tier > 0; });
+  var byTier = {};
+  used.forEach(function (v) { (byTier[v.tier] = byTier[v.tier] || []).push(v.name); });
+  var order = Object.keys(byTier).map(Number).sort(function (a, b) { return a - b; });
+  var tiers = order.map(function (k) { return byTier[k]; });
+  var names = used.map(function (v) { return v.name; });
+  if (tiers.length < 2) {
+    return { code: '# Put variables into at least two tiers (step 2) and the code appears here.',
+      notes: [{ text: 'Put variables into at least two tiers.', ok: false }] };
+  }
+  var last = tiers[tiers.length - 1];
+  function has(v) { return names.indexOf(v) >= 0; }
+  var seed = Math.round(Number(s.seed)) || 1;
+  if (!(Number(s.seed) >= 1)) N.push({ text: 'Choose a seed that is a whole number of at least 1.', ok: false });
+
+  var outs = (s.outcomes || []).filter(has);
+  if (!outs.length) outs = last.slice();
+  var usesY = (s.ask.on && ['screening_off', 'channel_exclusivity', 'compensability', 'leverage'].indexOf(s.ask.q) >= 0) || s.eff.on || s.rep.on || s.pow;
+  var Yname = 'Y';
+
+  L.push('# Written by the edubn code helper.');
+  L.push('# Paste into RStudio and run from top to bottom.');
+  var opt = [];
+  if (s.eff.on && s.eff.i === 'bma') opt.push('BiDAG');
+  if (s.rep.on) opt.push('officer', 'flextable');
+  L.push('');
+  L.push('# Packages. Run this block once; it installs only what is missing.');
+  L.push('# edubn brings bnlearn, gRain, gRbase and withr with it. Needs R 4.4 or newer.');
+  L.push(call('needed <- ', 'c', ['edubn'].concat(opt).map(q)));
+  L.push('need <- needed[!needed %in% rownames(installed.packages())]');
+  L.push('if (length(need)) install.packages(need)');
+  L.push('library(edubn)');
+  L.push('');
+  if (s.src === 'example') L.push('f <- system.file("extdata", "synthetic_aucgai_n92.csv", package = "edubn")');
+  else if (s.choose) L.push('f <- file.choose()   # a window opens: pick your CSV file');
+  else if ((s.path || '').trim()) L.push('f <- ' + q(s.path.trim()));
+  else { L.push('f <- "survey.csv"   # <- change to the path of your file'); N.push({ text: 'Write the path of your file in step 1, or tick the box to pick it in a window.', ok: false }); }
+  L.push('');
+
+  L.push('# Tiers, earliest first. No arrow may point into an earlier tier.');
+  var tl = tiers.map(function (t, i) {
+    var comma = i < tiers.length - 1 ? ',' : '';
+    var item = '  ' + one(t) + comma;
+    if (item.length <= 78 || t.length === 1) return item;
+    return fill('  c(', t.map(function (x, j) { return q(x) + (j < t.length - 1 ? ',' : ')'); }), 78, '    ') + comma;
+  });
+  L.push('tiers <- list(\n' + tl.join('\n') + '\n)');
+
+  var levs = [];
+  if (s.setLevels) {
+    used.forEach(function (v) {
+      var lv = parseLevels(v.levels);
+      if (lv.length >= 2) levs.push('  ' + (/^[A-Za-z.][A-Za-z0-9._]*$/.test(v.name) ? v.name : '`' + v.name.replace(/`/g, '\\`') + '`') + ' = ' + cvec(lv));
+      else if (v.levels && v.levels.trim() && lv.length < 2) N.push({ text: 'Variable ' + v.name + ' needs at least two levels in the list.', ok: false });
+    });
+  }
+  if (levs.length) {
+    L.push('');
+    L.push('# Levels from lowest to highest. The last level is the "top" level.');
+    L.push('lev <- list(\n' + levs.join(',\n') + '\n)');
+  }
+  if (usesY) { L.push(''); L.push(assignVec(Yname, outs) + '   # outcome variables'); }
+  L.push('');
+  L.push('d <- bn_data(f, tiers' + (levs.length ? ', levels = lev' : '') + ')   # checks the data and builds the tier rules');
+
+  if (s.sz.on) {
+    var n = Number(s.sz.n) || (s.data && s.data.complete) || (s.src === 'example' ? 92 : 0);
+    var p = Number(s.sz.p) || names.length;
+    L.push('');
+    L.push('# What can n respondents and p variables recover? (simulation table, no data needed)');
+    if (n >= 1) L.push(call('', 'bn_sample_size', [String(n), String(p), 'effect = ' + q(s.sz.e)]));
+    else { L.push('# bn_sample_size(n, p, effect = "moderate")   # fill in n'); N.push({ text: 'Write the number of respondents for the sample-size step.', ok: false }); }
+  }
+
+  L.push('');
+  L.push('# Learn the network (bootstrap-averaged).');
+  var la = ['d'];
+  if (s.algo !== 'tabu') la.push('algorithm = ' + q(s.algo));
+  if (s.score !== 'bde') la.push('score = ' + q(s.score));
+  if (Number(s.R) !== 500) la.push('R = ' + Math.round(Number(s.R) || 500));
+  if (Number(s.cores) > 1) la.push('cores = ' + Math.round(Number(s.cores)));
+  la.push('seed = ' + seed);
+  L.push(call('fit <- ', 'bn_learn', la));
+  if (s.show) { L.push('summary(fit)'); L.push('plot(fit)'); }
+
+  if (s.sens) {
+    L.push('');
+    L.push('# Relearn under other scores and algorithms to see what changes.');
+    L.push(call('sens <- ', 'bn_sensitivity', ['fit', 'seed = ' + (seed + 1)]));
+  }
+
+  if (s.ask.on) {
+    var a = s.ask, qs = a.q, args = ['fit', q(qs)], need = null;
+    if (qs === 'decoupling') { args.push('x = ' + q(a.x), 'z = ' + q(a.z), 'seed = ' + (seed + 2)); }
+    else if (qs === 'screening_off') { args.push('x = ' + q(a.x), 'z = ' + q(a.z), 'outcomes = ' + Yname, 'seed = ' + (seed + 2)); }
+    else if (qs === 'channel_exclusivity') { args.push('x = ' + q(a.x), 'outcomes = ' + Yname); }
+    else if (qs === 'compensability') { args.push('x = ' + q(a.x), 'z = ' + q(a.z), 'outcomes = ' + Yname); }
+    else if (qs === 'leverage') { args.push('outcomes = ' + Yname); }
+    else if (qs === 'access_vs_engagement') { args.push('x = ' + q(a.x)); }
+    var needsX = qs !== 'leverage', needsZ = ['decoupling', 'screening_off', 'compensability'].indexOf(qs) >= 0;
+    if ((needsX && !has(a.x)) || (needsZ && !has(a.z))) N.push({ text: 'The equity question uses a variable that is not in any tier.', ok: false });
+    if (needsZ && needsX && a.x === a.z) N.push({ text: 'In the equity question, x and z should be different variables.', ok: false });
+    L.push('');
+    L.push('# One of the six equity questions.');
+    L.push(call('', 'bn_ask', args));
+  }
+
+  if (s.ci.on) {
+    var zz = (s.ci.z || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    var ca = ['fit', q(s.ci.x), q(s.ci.y)];
+    if (zz.length) ca.push('z = ' + one(zz));
+    ca.push('seed = ' + (seed + 4));
+    if (!has(s.ci.x) || !has(s.ci.y)) N.push({ text: 'The independence test uses a variable that is not in any tier.', ok: false });
+    L.push('');
+    L.push('# Permutation test of conditional independence.');
+    L.push(call('tst <- ', 'bn_ci_test', ca));
+  }
+
+  if (s.eff.on) {
+    var ea = ['fit', q(s.eff.x), Yname];
+    if (s.eff.lo && s.eff.hi) ea.push('contrast = ' + cvec([s.eff.lo.trim(), s.eff.hi.trim()]));
+    if (s.eff.i !== 'fixed') ea.push('interval = ' + q(s.eff.i));
+    ea.push('seed = ' + (seed + 3));
+    if (!has(s.eff.x)) N.push({ text: 'The exposure of the effect is not in any tier.', ok: false });
+    else if (last.indexOf(s.eff.x) >= 0) N.push({ text: 'The exposure is in the last tier. Effects are meant for variables that come before the outcomes.', ok: false });
+    if (outs.indexOf(s.eff.x) >= 0) N.push({ text: 'The exposure is also listed as an outcome. Untick it under the outcomes.', ok: false });
+    if (!!s.eff.lo !== !!s.eff.hi) N.push({ text: 'Fill in both levels of the contrast, or leave both empty.', ok: false });
+    L.push('');
+    L.push('# Exact effect of setting the exposure, with an interval.');
+    if (s.eff.i === 'bma') L.push('# This interval needs the BiDAG package (installed above) and takes several minutes.');
+    if (s.eff.i === 'pipeline') L.push('# This interval relearns the network many times and takes a while.');
+    L.push(call('eff <- ', 'bn_effect', ea));
+  }
+
+  if (s.chk || s.rep.on) {
+    var ka = ['fit'];
+    if (s.ci.on) ka.push('tests = tst');
+    if (s.eff.on) ka.push('effects = eff');
+    L.push('');
+    L.push('# Twelve-item verification checklist.');
+    L.push(call('chk <- ', 'bn_check', ka));
+  }
+
+  if (s.pow) {
+    L.push('');
+    L.push('# Relearn samples drawn from your network. This takes several minutes.');
+    var pa = ['fit'];
+    if (s.eff.on) pa.push('exposure = ' + q(s.eff.x), 'outcomes = ' + Yname);
+    pa.push('seed = ' + (seed + 5));
+    L.push(call('pw <- ', 'bn_power', pa));
+  }
+
+  if (s.syn) {
+    L.push('');
+    L.push('# Draw a synthetic file and report what releasing it would disclose.');
+    L.push(call('syn <- ', 'bn_synthetic', ['fit', 'seed = ' + (seed + 6)]));
+  }
+
+  if (s.rep.on) {
+    var rf = (s.rep.f || 'edubn_report.docx').trim() || 'edubn_report.docx';
+    if (!/\.docx$/i.test(rf)) rf += '.docx';
+    var ra = ['fit', q(rf), 'check = chk'];
+    if (s.sens) ra.push('sensitivity = sens');
+    if (s.eff.on) ra.push('effects = eff');
+    L.push('');
+    L.push('# Word report, saved in your working directory (see getwd()).');
+    L.push('# Needs the officer and flextable packages (installed above).');
+    L.push(call('', 'bn_report', ra));
+  }
+
+  var slow = [];
+  if (s.eff.on && s.eff.i === 'bma') slow.push('the model-averaged interval');
+  if (s.eff.on && s.eff.i === 'pipeline') slow.push('the pipeline interval');
+  if (s.pow) slow.push('bn_power');
+  if (Number(s.R) >= 500) slow.push('the 500-resample bootstrap');
+  if (slow.length) N.push({ text: 'Slow steps: ' + slow.join(', ') + '. Run them once and leave RStudio working.', ok: true });
+  var why = [];
+  if (opt.indexOf('BiDAG') >= 0) why.push('BiDAG for the model-averaged interval');
+  if (opt.indexOf('officer') >= 0) why.push('officer and flextable for the Word report');
+  N.unshift({ text: 'Packages this script uses: edubn, which installs bnlearn, gRain, gRbase and withr with it' +
+    (why.length ? '; also ' + why.join(' and ') : '') +
+    '. The first lines of the script install whatever is missing. R 4.4 or newer is needed.', ok: true });
+  if (s.data && s.data.complete != null && used.length) {
+    N.push({ text: 'In your file, ' + s.data.complete + ' of ' + s.data.rows + ' rows are complete on the ' + used.length + ' variables used. bn_data() keeps only complete rows.', ok: true });
+  }
+  used.forEach(function (v) {
+    if (v.many) N.push({ text: v.name + ' has many different values. It looks continuous. Group it into a few categories before using it.', ok: false });
+  });
+  return { code: L.join('\n') + '\n', notes: N };
+}
+
+// Read a CSV given as text: header, rows, delimiter.
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  var firstEnd = text.search(/\r?\n|$/), first = text.slice(0, firstEnd);
+  var delim = ',', best = 0;
+  [',', ';', '\t'].forEach(function (d) { var k = first.split(d).length; if (k > best) { best = k; delim = d; } });
+  var rows = [], row = [], f = '', inq = false;
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    if (inq) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else inq = false; }
+      else f += c;
+    } else if (c === '"') inq = true;
+    else if (c === delim) { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  rows = rows.filter(function (r) { return r.length > 1 || (r.length === 1 && r[0] !== ''); });
+  return { header: (rows[0] || []).map(function (h) { return h.trim(); }), rows: rows.slice(1), delim: delim };
+}
+function summariseColumns(parsed) {
+  return parsed.header.map(function (h, j) {
+    var seen = {}, miss = 0;
+    parsed.rows.forEach(function (r) {
+      var v = (r[j] === undefined ? '' : r[j]).trim();
+      if (isMissing(v)) miss++; else seen[v] = 1;
+    });
+    var vals = Object.keys(seen).sort();
+    return { name: h, levels: vals.length <= 12 ? vals : null, nlevels: vals.length, missing: miss };
+  });
+}
+function completeRows(parsed, usedNames) {
+  var idx = usedNames.map(function (n) { return parsed.header.indexOf(n); }).filter(function (i) { return i >= 0; });
+  var k = 0;
+  parsed.rows.forEach(function (r) {
+    var ok = true;
+    idx.forEach(function (j) { if (r[j] === undefined || isMissing(r[j].trim())) ok = false; });
+    if (ok) k++;
+  });
+  return k;
+}
+// END CORE
+
+(function () {
+  if (typeof document === 'undefined') return;
+  var $ = function (id) { return document.getElementById(id); };
+  var EXAMPLE = {
+    cols: ['EngLC', 'FamilyEcon', 'SchoolType', 'SchoolLang', 'GAIFreq', 'Metacog', 'Production', 'ErrorDetect', 'Recognition', 'Verify'],
+    tier: { EngLC: 1, FamilyEcon: 1, SchoolType: 2, SchoolLang: 2, GAIFreq: 3, Metacog: 4, Production: 4, ErrorDetect: 4, Recognition: 4, Verify: 4 },
+    levels: {
+      EngLC: 'NotInherited, Inherited', FamilyEcon: 'Modest, Comfortable, VeryComf',
+      SchoolType: 'Public, Private, International', SchoolLang: 'Arabic, Bilingual, English',
+      GAIFreq: 'Low, Mid, High', Metacog: 'Low, High', Production: 'Minimal, Elaborated',
+      ErrorDetect: 'NotDetected, Detected', Recognition: 'Incorrect, Correct', Verify: 'Few, Multi'
+    }
+  };
+  var vars = [];          // {name, tier, levels, many}
+  var parsed = null;      // the CSV read in this page, if any
+  var outsChosen = null;  // outcomes ticked by hand, or null for "last tier"
+  var raw = '';
+
+  var d = new Date();
+  $('seed').value = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+
+  function setVars(list) {
+    var old = {};
+    vars.forEach(function (v) { old[v.name] = v; });
+    vars = list.map(function (c) {
+      var o = old[c.name] || {};
+      return { name: c.name, tier: o.tier || 0, levels: o.levels != null ? o.levels : (c.levels ? c.levels.join(', ') : ''), many: c.nlevels > 12 || false, nlevels: c.nlevels };
+    });
+    drawTable(); refresh();
+  }
+  function drawTable() {
+    var nt = Number($('ntiers').value);
+    var host = $('vartable');
+    if (!vars.length) { host.innerHTML = '<p class="hint">Choose the example file, read your file, or type the column names in step 1.</p>'; return; }
+    var h = '<table class="vars"><thead><tr><th>Variable</th><th>Tier</th><th class="lv">Levels, lowest to highest</th></tr></thead><tbody>';
+    vars.forEach(function (v, i) {
+      if (v.tier > nt) v.tier = 0;
+      h += '<tr><td class="name">' + esc(v.name) + (v.many ? '<br><span class="flag">many values: group it first</span>' : '') + '</td>';
+      h += '<td><select data-i="' + i + '" class="t" aria-label="Tier of ' + esc(v.name) + '"><option value="0">not used</option>';
+      for (var k = 1; k <= nt; k++) h += '<option value="' + k + '"' + (v.tier === k ? ' selected' : '') + '>' + k + '</option>';
+      h += '</select></td>';
+      h += '<td class="lv"><input type="text" data-i="' + i + '" class="l" value="' + esc(v.levels) + '" aria-label="Levels of ' + esc(v.name) + '"></td></tr>';
+    });
+    host.innerHTML = h + '</tbody></table>';
+    host.querySelectorAll('select.t').forEach(function (el) { el.onchange = function () { vars[+el.dataset.i].tier = +el.value; refresh(); }; });
+    host.querySelectorAll('input.l').forEach(function (el) { el.oninput = function () { vars[+el.dataset.i].levels = el.value; refresh(); }; });
+    toggleLevCols();
+  }
+  function toggleLevCols() {
+    var on = $('setlev').checked;
+    document.querySelectorAll('.lv').forEach(function (e) { e.style.display = on ? '' : 'none'; });
+    $('levhint').style.display = on ? '' : 'none';
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function usedNames() { return vars.filter(function (v) { return v.tier > 0; }).map(function (v) { return v.name; }); }
+  function lastTier() {
+    var u = vars.filter(function (v) { return v.tier > 0; });
+    if (!u.length) return [];
+    var m = Math.max.apply(null, u.map(function (v) { return v.tier; }));
+    // the last non-empty tier
+    return u.filter(function (v) { return v.tier === m; }).map(function (v) { return v.name; });
+  }
+  function fillSelect(id, keep) {
+    var el = $(id), names = usedNames(), cur = el.value;
+    el.innerHTML = names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
+    if (names.indexOf(cur) >= 0) el.value = cur;
+  }
+  function drawOutcomes() {
+    var names = usedNames(), sel = outsChosen === null ? lastTier() : outsChosen.filter(function (n) { return names.indexOf(n) >= 0; });
+    $('outcomes').innerHTML = names.length ? names.map(function (n) {
+      return '<span class="check" style="display:inline-flex;margin-right:14px"><input type="checkbox" class="oy" value="' + esc(n) + '" id="oy-' + esc(n) + '"' + (sel.indexOf(n) >= 0 ? ' checked' : '') + '><label for="oy-' + esc(n) + '">' + esc(n) + '</label></span>';
+    }).join('') : '<span class="hint">Put variables into tiers first.</span>';
+    document.querySelectorAll('.oy').forEach(function (el) {
+      el.onchange = function () {
+        outsChosen = Array.prototype.filter.call(document.querySelectorAll('.oy'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+        refresh(true);
+      };
+    });
+  }
+  function labelsForQuestion() {
+    var qq = $('q').value;
+    var map = {
+      decoupling: ['x', 'z'], screening_off: ['x (the variable to screen off)', 'z (the screener)'],
+      channel_exclusivity: ['x (the variable whose channel you study)', null],
+      compensability: ['x (the missing resource)', 'z (the compensating resource)'],
+      leverage: [null, null], access_vs_engagement: ['x (the use variable)', null]
+    }[qq];
+    $('q-x-w').style.display = map[0] ? '' : 'none'; $('q-z-w').style.display = map[1] ? '' : 'none';
+    if (map[0]) $('q-x-l').textContent = map[0]; if (map[1]) $('q-z-l').textContent = map[1];
+  }
+
+  function state() {
+    var comp = null;
+    if (parsed) comp = { rows: parsed.rows.length, complete: completeRows(parsed, usedNames()) };
+    return {
+      src: document.querySelector('input[name=src]:checked').value,
+      path: $('path').value, choose: $('choose').checked, vars: vars, setLevels: $('setlev').checked,
+      outcomes: outsChosen === null ? lastTier() : outsChosen, seed: $('seed').value, R: $('R').value,
+      cores: $('cores').value, algo: $('algo').value, score: $('score').value, show: $('show').checked,
+      sz: { on: $('sz').checked, n: $('sz-n').value, p: $('sz-p').value, e: $('sz-e').value },
+      sens: $('sens').checked,
+      ask: { on: $('ask').checked, q: $('q').value, x: $('q-x').value, z: $('q-z').value },
+      ci: { on: $('ci').checked, x: $('ci-x').value, y: $('ci-y').value, z: $('ci-z').value },
+      eff: { on: $('eff').checked, x: $('e-x').value, i: $('e-i').value, lo: $('e-lo').value, hi: $('e-hi').value },
+      chk: $('chk').checked, pow: $('pow').checked, syn: $('syn').checked,
+      rep: { on: $('rep').checked, f: $('rep-f').value }, data: comp
+    };
+  }
+  function highlight(t) {
+    return esc(t).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)|(#[^\n]*)/g, function (m, s, c) {
+      return s ? '<span class="s">' + s + '</span>' : '<span class="c">' + c + '</span>';
+    });
+  }
+  function refresh(keepOutcomes) {
+    ['q-x', 'q-z', 'ci-x', 'ci-y', 'e-x'].forEach(function (id) { fillSelect(id); });
+    if (!keepOutcomes) drawOutcomes();
+    var ex = $('ci-y'); if (ex.options.length > 1 && ex.value === $('ci-x').value) ex.selectedIndex = (ex.selectedIndex + 1) % ex.options.length;
+    var z = $('q-z'); if (z.options.length > 1 && z.value === $('q-x').value) z.selectedIndex = (z.selectedIndex + 1) % z.options.length;
+    var u = usedNames();
+    $('dataline').textContent = parsed ? ('Your file: ' + parsed.rows.length + ' rows, ' + parsed.header.length + ' columns. ' + completeRows(parsed, u) + ' rows are complete on the ' + u.length + ' variables used.') : '';
+    if (!$('sz-n').value && !parsed && $('src-ex').checked) $('sz-n').placeholder = '92';
+    $('sz-p').placeholder = u.length ? String(u.length) : '';
+    $('sz-n').placeholder = parsed ? String(completeRows(parsed, u)) : ($('src-ex').checked ? '92' : '');
+    var res = generate(state());
+    raw = res.code;
+    $('code').innerHTML = highlight(raw);
+    $('notes').innerHTML = res.notes.map(function (n) { return '<div class="note' + (n.ok ? ' ok' : '') + '">' + esc(n.text) + '</div>'; }).join('');
+    ['sz', 'ask', 'ci', 'eff', 'rep'].forEach(function (id) { $('o-' + id).hidden = !$(id).checked; });
+  }
+
+  function useColumns(cols) { setVars(cols); }
+  function sourceChanged() {
+    var mine = $('src-my').checked;
+    $('mine').hidden = !mine;
+    parsed = null;
+    if (!mine) {
+      vars = []; outsChosen = null;
+      setVars(EXAMPLE.cols.map(function (c) { return { name: c, levels: EXAMPLE.levels[c].split(', ') }; }));
+    } else {
+      vars = []; outsChosen = null;
+      namesChanged();
+    }
+  }
+  // The paste box: keep the tiers and levels already chosen for names that stay.
+  function namesChanged() {
+    var r = parseNames($('cols').value), k = r.names.length;
+    parsed = null;
+    $('colsmsg').textContent = k ? (k + ' column name' + (k === 1 ? '' : 's') + ' found' +
+      (r.dups ? '; ' + r.dups + ' repeated name' + (r.dups === 1 ? '' : 's') + ' ignored' : '') + '.') : '';
+    setVars(r.names.map(function (c) { return { name: c, levels: null }; }));
+  }
+
+  $('src-ex').onchange = $('src-my').onchange = sourceChanged;
+  $('cols').oninput = function () { if ($('src-my').checked) namesChanged(); };
+  $('file').onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      parsed = parseCSV(String(rd.result));
+      $('cols').value = ''; $('colsmsg').textContent = '';
+      var sum = summariseColumns(parsed);
+      vars = []; outsChosen = null;
+      setVars(sum);
+      if (!$('path').value) $('path').placeholder = f.name;
+    };
+    rd.readAsText(f);
+  };
+  ['ntiers', 'setlev'].forEach(function (id) { $(id).onchange = function () { drawTable(); refresh(); }; });
+  $('setlev').onchange = function () { toggleLevCols(); refresh(); };
+  document.querySelectorAll('input, select, textarea').forEach(function (el) {
+    if (el.id === 'file' || el.id === 'cols' || el.name === 'src') return;
+    el.addEventListener('input', function () { if (el.className.indexOf('oy') < 0 && el.className !== 'l' && el.className !== 't') refresh(true); });
+    el.addEventListener('change', function () { if (el.className.indexOf('oy') < 0 && el.className !== 'l' && el.className !== 't') refresh(true); });
+  });
+  $('q').addEventListener('change', labelsForQuestion);
+
+  $('demo').onclick = function () {
+    $('src-ex').checked = true; sourceChanged();
+    $('ntiers').value = '4';
+    vars.forEach(function (v) { v.tier = EXAMPLE.tier[v.name] || 0; });
+    drawTable();
+    $('ask').checked = true; $('q').value = 'screening_off'; labelsForQuestion();
+    refresh(); $('q-x').value = 'FamilyEcon'; $('q-z').value = 'EngLC';
+    $('sens').checked = true; $('eff').checked = true; $('e-x').value = 'EngLC'; $('e-i').value = 'bma';
+    $('chk').checked = true; $('rep').checked = true;
+    outsChosen = null; refresh();
+  };
+
+  $('copy').onclick = function () {
+    function done() { $('copied').textContent = 'Copied. Paste it into RStudio.'; setTimeout(function () { $('copied').textContent = ''; }, 3500); }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(raw).then(done, fallback); else fallback();
+    function fallback() {
+      var t = document.createElement('textarea'); t.value = raw; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) { $('copied').textContent = 'Select the code and copy it by hand.'; }
+      document.body.removeChild(t);
+    }
+  };
+  $('dl').onclick = function () {
+    var b = new Blob([raw], { type: 'text/plain' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = 'edubn_analysis.R'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
+
+  labelsForQuestion();
+  sourceChanged();
+})();
+</script>
+</body>
+</html>
