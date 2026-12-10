@@ -317,7 +317,16 @@ function generate(s) {
 
   L.push('# Written by the edubn code helper.');
   L.push('# Paste into RStudio and run from top to bottom.');
-  L.push('library(edubn)   # install.packages("edubn") first if you have not');
+  var opt = [];
+  if (s.eff.on && s.eff.i === 'bma') opt.push('BiDAG');
+  if (s.rep.on) opt.push('officer', 'flextable');
+  L.push('');
+  L.push('# Packages. Run this block once; it installs only what is missing.');
+  L.push('# edubn brings bnlearn, gRain, gRbase and withr with it. Needs R 4.4 or newer.');
+  L.push(call('needed <- ', 'c', ['edubn'].concat(opt).map(q)));
+  L.push('need <- needed[!needed %in% rownames(installed.packages())]');
+  L.push('if (length(need)) install.packages(need)');
+  L.push('library(edubn)');
   L.push('');
   if (s.src === 'example') L.push('f <- system.file("extdata", "synthetic_aucgai_n92.csv", package = "edubn")');
   else if (s.choose) L.push('f <- file.choose()   # a window opens: pick your CSV file');
@@ -415,7 +424,7 @@ function generate(s) {
     if (!!s.eff.lo !== !!s.eff.hi) N.push({ text: 'Fill in both levels of the contrast, or leave both empty.', ok: false });
     L.push('');
     L.push('# Exact effect of setting the exposure, with an interval.');
-    if (s.eff.i === 'bma') L.push('# This interval needs install.packages("BiDAG") and takes several minutes.');
+    if (s.eff.i === 'bma') L.push('# This interval needs the BiDAG package (installed above) and takes several minutes.');
     if (s.eff.i === 'pipeline') L.push('# This interval relearns the network many times and takes a while.');
     L.push(call('eff <- ', 'bn_effect', ea));
   }
@@ -452,7 +461,7 @@ function generate(s) {
     if (s.eff.on) ra.push('effects = eff');
     L.push('');
     L.push('# Word report, saved in your working directory (see getwd()).');
-    L.push('# Needs install.packages(c("officer", "flextable")) once.');
+    L.push('# Needs the officer and flextable packages (installed above).');
     L.push(call('', 'bn_report', ra));
   }
 
@@ -462,10 +471,12 @@ function generate(s) {
   if (s.pow) slow.push('bn_power');
   if (Number(s.R) >= 500) slow.push('the 500-resample bootstrap');
   if (slow.length) N.push({ text: 'Slow steps: ' + slow.join(', ') + '. Run them once and leave RStudio working.', ok: true });
-  var pk = [];
-  if (s.eff.on && s.eff.i === 'bma') pk.push('BiDAG');
-  if (s.rep.on) pk.push('officer', 'flextable');
-  if (pk.length) N.push({ text: 'Packages to install once: ' + pk.join(', ') + '.', ok: true });
+  var why = [];
+  if (opt.indexOf('BiDAG') >= 0) why.push('BiDAG for the model-averaged interval');
+  if (opt.indexOf('officer') >= 0) why.push('officer and flextable for the Word report');
+  N.unshift({ text: 'Packages this script uses: edubn, which installs bnlearn, gRain, gRbase and withr with it' +
+    (why.length ? '; also ' + why.join(' and ') : '') +
+    '. The first lines of the script install whatever is missing. R 4.4 or newer is needed.', ok: true });
   if (s.data && s.data.complete != null && used.length) {
     N.push({ text: 'In your file, ' + s.data.complete + ' of ' + s.data.rows + ' rows are complete on the ' + used.length + ' variables used. bn_data() keeps only complete rows.', ok: true });
   }
