@@ -25,6 +25,8 @@
 #' @param B Number of permutations.
 #' @param seed A whole number. Required, so that the permutation
 #'   p-values can be reproduced.
+#' @param verbose If `TRUE` (the default), print the result before
+#'   returning it; `FALSE` returns it silently.
 #' @return A data frame of class `bn_ci_test`, printed before it is
 #'   returned invisibly, with one row per test: `x`, `y`, `z`, the
 #'   statistic (\eqn{2n} times the mutual information, in nats), its
@@ -44,10 +46,10 @@
 #' bn_ci_test(d, "ErrorDetect", "FamilyEcon", z = "EngLC", B = 5000,
 #'   seed = 1)
 #' @export
-bn_ci_test <- function(fit, x, y, z = NULL, B = 50000, seed) {
+bn_ci_test <- function(fit, x, y, z = NULL, B = 50000, seed, verbose = TRUE) {
   if (missing(seed)) seed <- NULL
   out <- ci_tests(fit, x, y, z, B, seed)
-  print(out)
+  if (verbose) print(out)
   invisible(out)
 }
 

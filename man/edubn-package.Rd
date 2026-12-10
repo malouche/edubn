@@ -31,12 +31,10 @@ that ships with the package.
 Useful links:
 \itemize{
   \item \url{https://malouche.github.io/edubn/}
-  \item \url{https://github.com/malouche/edubn}
-  \item Report bugs at \url{https://github.com/malouche/edubn/issues}
 }
 
 }
 \author{
-Dhafer Malouche (\url{https://dhafermalouche.net})
+Dhafer Malouche
 }
 \keyword{internal}

@@ -9,7 +9,8 @@ bn_sample_size(
   p,
   effect = c("weak", "moderate", "strong"),
   threshold = c("data", "fixed"),
-  iss = 10
+  iss = 10,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -25,6 +26,9 @@ bn_sample_size(
 
 \item{iss}{Imaginary sample size of the BDe score; values other than
 10 were simulated only for 10 nodes with moderate effects.}
+
+\item{verbose}{If \code{TRUE} (the default), print the result before
+returning it; \code{FALSE} returns it silently.}
 }
 \value{
 A data frame of class \code{bn_sample_size}, printed and returned

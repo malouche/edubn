@@ -14,7 +14,8 @@ bn_power(
   contrast = NULL,
   levels = NULL,
   seed = NULL,
-  cores = 1
+  cores = 1,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -33,6 +34,9 @@ outcomes whose risk ratios are recovered, as in \code{\link[=bn_effect]{bn_effec
 \item{seed}{A whole number. Required.}
 
 \item{cores}{Number of cores.}
+
+\item{verbose}{If \code{TRUE} (the default), print the result before
+returning it; \code{FALSE} returns it silently.}
 }
 \value{
 An object of class \code{bn_power}, printed and returned

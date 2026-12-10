@@ -9,7 +9,8 @@ bn_synthetic(
   n = fit$settings$n,
   seed = NULL,
   file = NULL,
-  confirm = FALSE
+  confirm = FALSE,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -23,6 +24,9 @@ cases in the fit.}
 \item{file}{Optional path of a CSV file to write.}
 
 \item{confirm}{Set to \code{TRUE} to write \code{file} without being asked.}
+
+\item{verbose}{If \code{TRUE} (the default), print the result before
+returning it; \code{FALSE} returns it silently.}
 }
 \value{
 An object of class \code{bn_synthetic}, printed and returned

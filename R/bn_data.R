@@ -26,6 +26,8 @@
 #'   matters for reading results: the last level is the "top" level.
 #' @param missing How to handle missing values. Only `"complete"`
 #'   (drop incomplete rows) is available.
+#' @param verbose If `TRUE` (the default), print the result before
+#'   returning it; `FALSE` returns it silently.
 #' @return An object of class `bn_data`, returned invisibly after the
 #'   report is printed: the prepared `data`, the `tiers`, the
 #'   `blacklist`, the number of rows dropped, the sparse levels and the
@@ -38,7 +40,7 @@
 #'   c("Metacog", "Production", "ErrorDetect", "Recognition", "Verify"))
 #' d <- bn_data(f, tiers)
 #' @export
-bn_data <- function(data, tiers, levels = NULL, missing = "complete") {
+bn_data <- function(data, tiers, levels = NULL, missing = "complete", verbose = TRUE) {
   missing <- match.arg(missing, "complete")
   if (is.character(data) && length(data) == 1) {
     if (!file.exists(data))
@@ -144,7 +146,7 @@ bn_data <- function(data, tiers, levels = NULL, missing = "complete") {
     clustered = clustered, notes = notes,
     support = support_lookup(nrow(data), length(nodes))),
     class = "bn_data")
-  print(out)
+  if (verbose) print(out)
   invisible(out)
 }
 

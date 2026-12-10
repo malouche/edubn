@@ -33,6 +33,8 @@
 #' @param seed A whole number; by default the seed of `fit`, so that all
 #'   settings, and the fit, use the same resamples.
 #' @param cores Number of cores for the bootstrap.
+#' @param verbose If `TRUE` (the default), print the result before
+#'   returning it; `FALSE` returns it silently.
 #' @return An object of class `bn_sensitivity`, returned invisibly after
 #'   it is printed, with elements `table` (one row per setting: threshold,
 #'   arcs, arcs shared with the fitted network in the same direction,
@@ -55,7 +57,7 @@
 #' }
 #' @export
 bn_sensitivity <- function(fit, settings = NULL, R = fit$settings$R,
-  threshold = NULL, seed = fit$settings$seed, cores = 1) {
+  threshold = NULL, seed = fit$settings$seed, cores = 1, verbose = TRUE) {
   if (!inherits(fit, "bn_fit"))
     stop("`fit` must come from bn_learn().", call. = FALSE)
   check_seed(seed)
@@ -156,7 +158,7 @@ bn_sensitivity <- function(fit, settings = NULL, R = fit$settings$R,
       rng_kind = edubn_rng, fit_arcs = nrow(fA),
       fit_prior = fs$prior)),
     class = "bn_sensitivity")
-  print(out)
+  if (verbose) print(out)
   invisible(out)
 }
 

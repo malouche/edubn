@@ -64,6 +64,8 @@
 #' @param conf Coverage of the percentile interval.
 #' @param seed A whole number; required for the interval.
 #' @param cores Number of cores for the replicates (and the chains).
+#' @param verbose If `TRUE` (the default), print the result before
+#'   returning it; `FALSE` returns it silently.
 #' @return An object of class `bn_effect`, printed and returned
 #'   invisibly: a data frame with one row per outcome (`outcome`,
 #'   `level`, `p_lo`, `p_hi`, `RD`, `RR`, the conditional `p_lo_cond`,
@@ -91,7 +93,7 @@
 #' @export
 bn_effect <- function(fit, exposure, outcomes = NULL, contrast = NULL,
   levels = NULL, interval = c("fixed", "pipeline", "bma", "none"),
-  B = NULL, conf = 0.95, seed = NULL, cores = 1, control = list()) {
+  B = NULL, conf = 0.95, seed = NULL, cores = 1, control = list(), verbose = TRUE) {
   if (!inherits(fit, "bn_fit"))
     stop("`fit` must come from bn_learn().", call. = FALSE)
   interval <- match.arg(interval)
@@ -166,7 +168,7 @@ bn_effect <- function(fit, exposure, outcomes = NULL, contrast = NULL,
     support = fit$support, param_iss = fit$settings$param_iss,
     replicates = reps, diagnostics = diag, control = ctrl,
     fit_arcs = bnlearn::arcs(dag), class = c("bn_effect", "data.frame"))
-  print(out)
+  if (verbose) print(out)
   invisible(out)
 }
 

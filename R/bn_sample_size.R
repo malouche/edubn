@@ -28,6 +28,8 @@
 #'   `"fixed"` for the threshold .50.
 #' @param iss Imaginary sample size of the BDe score; values other than
 #'   10 were simulated only for 10 nodes with moderate effects.
+#' @param verbose If `TRUE` (the default), print the result before
+#'   returning it; `FALSE` returns it silently.
 #' @return A data frame of class `bn_sample_size`, printed and returned
 #'   invisibly, one row per effect: the grid point used, the level at
 #'   `n`, TPR, FDR, orientation accuracy, coverage and sign-error rate
@@ -38,7 +40,7 @@
 #' bn_sample_size(250, 7, effect = "strong")
 #' @export
 bn_sample_size <- function(n, p, effect = c("weak", "moderate", "strong"),
-  threshold = c("data", "fixed"), iss = 10) {
+  threshold = c("data", "fixed"), iss = 10, verbose = TRUE) {
   if (!is.numeric(n) || length(n) != 1 || is.na(n) || n < 1)
     stop("`n` must be a positive number.", call. = FALSE)
   if (!is.numeric(p) || length(p) != 1 || is.na(p) || p < 2 || p != round(p))
@@ -77,7 +79,7 @@ bn_sample_size <- function(n, p, effect = c("weak", "moderate", "strong"),
   out <- structure(out, n = n, p = p, n_grid = attr(s, "n_grid"),
     p_grid = p_use, rule = rule, iss = iss, support = s,
     class = c("bn_sample_size", "data.frame"))
-  print(out)
+  if (verbose) print(out)
   invisible(out)
 }
 
@@ -130,6 +132,8 @@ print.bn_sample_size <- function(x, ...) {
 #'   outcomes whose risk ratios are recovered, as in [bn_effect()].
 #' @param seed A whole number. Required.
 #' @param cores Number of cores.
+#' @param verbose If `TRUE` (the default), print the result before
+#'   returning it; `FALSE` returns it silently.
 #' @return An object of class `bn_power`, printed and returned
 #'   invisibly: a list with `summary` (TPR, FDR, orientation, share of
 #'   samples recovering every arc), `arcs` (recovery of each fitted
@@ -152,7 +156,7 @@ print.bn_sample_size <- function(x, ...) {
 #' @export
 bn_power <- function(fit, n = fit$settings$n, K = 100, R_inner = 100,
   exposure = NULL, outcomes = NULL, contrast = NULL, levels = NULL,
-  seed = NULL, cores = 1) {
+  seed = NULL, cores = 1, verbose = TRUE) {
   if (!inherits(fit, "bn_fit"))
     stop("`fit` must come from bn_learn().", call. = FALSE)
   check_seed(seed, example = 20261229)
@@ -175,7 +179,7 @@ bn_power <- function(fit, n = fit$settings$n, K = 100, R_inner = 100,
     ev_lo <- stats::setNames(list(contrast[[1]]), exposure)
     ev_hi <- stats::setNames(list(contrast[[2]]), exposure)
   }
-  message(sprintf("bn_power(): %d samples of %d, each relearned with %d bootstrap resamples (%s structure searches); this can take several minutes.",
+  if (verbose) message(sprintf("bn_power(): %d samples of %d, each relearned with %d bootstrap resamples (%s structure searches); this can take several minutes.",
     K, n, R_inner, format(K * R_inner, big.mark = ",")))
 
   args <- learn_args(d, s$score, s$iss, s$prior, s$back)
@@ -249,7 +253,7 @@ bn_power <- function(fit, n = fit$settings$n, K = 100, R_inner = 100,
     settings = list(n = n, K = K, R_inner = R_inner, seed = seed,
       rng_kind = edubn_rng, exposure = exposure, contrast = contrast,
       fit_arcs = nt, n_fit = s$n)), class = "bn_power")
-  print(out)
+  if (verbose) print(out)
   invisible(out)
 }
 

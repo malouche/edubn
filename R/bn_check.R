@@ -37,6 +37,8 @@
 #'   matrix or data frame (from, to).
 #' @param tests Optional: a [bn_ci_test()] result or a list of them.
 #' @param effects Optional: a [bn_effect()] result or a list of them.
+#' @param verbose If `TRUE` (the default), print the result before
+#'   returning it; `FALSE` returns it silently.
 #' @return A data frame of class `bn_check` (`item`, `check`, `status`,
 #'   `finding`), printed and returned invisibly.
 #' @examples
@@ -52,9 +54,9 @@
 #' }
 #' @export
 bn_check <- function(fit, reported_arcs = NULL, tests = NULL,
-  effects = NULL) {
+  effects = NULL, verbose = TRUE) {
   out <- check_items(fit, reported_arcs, tests, effects)
-  print(out)
+  if (verbose) print(out)
   invisible(out)
 }
 

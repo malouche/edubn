@@ -4,7 +4,13 @@
 \alias{bn_check}
 \title{Verification checklist for a learned network}
 \usage{
-bn_check(fit, reported_arcs = NULL, tests = NULL, effects = NULL)
+bn_check(
+  fit,
+  reported_arcs = NULL,
+  tests = NULL,
+  effects = NULL,
+  verbose = TRUE
+)
 }
 \arguments{
 \item{fit}{A \code{bn_fit} object from \code{\link[=bn_learn]{bn_learn()}}.}
@@ -16,6 +22,9 @@ matrix or data frame (from, to).}
 \item{tests}{Optional: a \code{\link[=bn_ci_test]{bn_ci_test()}} result or a list of them.}
 
 \item{effects}{Optional: a \code{\link[=bn_effect]{bn_effect()}} result or a list of them.}
+
+\item{verbose}{If \code{TRUE} (the default), print the result before
+returning it; \code{FALSE} returns it silently.}
 }
 \value{
 A data frame of class \code{bn_check} (\code{item}, \code{check}, \code{status},

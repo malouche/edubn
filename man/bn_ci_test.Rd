@@ -4,7 +4,7 @@
 \alias{bn_ci_test}
 \title{Conditional-independence tests by permutation}
 \usage{
-bn_ci_test(fit, x, y, z = NULL, B = 50000, seed)
+bn_ci_test(fit, x, y, z = NULL, B = 50000, seed, verbose = TRUE)
 }
 \arguments{
 \item{fit}{A \code{bn_fit} object from \code{\link[=bn_learn]{bn_learn()}}, or a \code{bn_data} object
@@ -20,6 +20,9 @@ character vector per test.}
 
 \item{seed}{A whole number. Required, so that the permutation
 p-values can be reproduced.}
+
+\item{verbose}{If \code{TRUE} (the default), print the result before
+returning it; \code{FALSE} returns it silently.}
 }
 \value{
 A data frame of class \code{bn_ci_test}, printed before it is

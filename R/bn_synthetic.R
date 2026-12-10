@@ -34,6 +34,8 @@
 #' @param seed A whole number. Required.
 #' @param file Optional path of a CSV file to write.
 #' @param confirm Set to `TRUE` to write `file` without being asked.
+#' @param verbose If `TRUE` (the default), print the result before
+#'   returning it; `FALSE` returns it silently.
 #' @return An object of class `bn_synthetic`, printed and returned
 #'   invisibly: a list with `data` (the synthetic rows), `disclosure`
 #'   (the counts above), `sparse` (the sparse CPT cells, by node) and
@@ -52,7 +54,7 @@
 #' }
 #' @export
 bn_synthetic <- function(fit, n = fit$settings$n, seed = NULL, file = NULL,
-  confirm = FALSE) {
+  confirm = FALSE, verbose = TRUE) {
   if (!inherits(fit, "bn_fit"))
     stop("`fit` must come from bn_learn().", call. = FALSE)
   check_seed(seed)
@@ -69,7 +71,7 @@ bn_synthetic <- function(fit, n = fit$settings$n, seed = NULL, file = NULL,
     sparse = disc$sparse, settings = list(n = n, seed = seed,
       rng_kind = edubn_rng, n_real = nrow(real),
       n_dropped = fit$data$n_dropped)), class = "bn_synthetic")
-  print(out)
+  if (verbose) print(out)
   if (!is.null(file)) {
     ok <- confirm
     if (!ok && interactive())

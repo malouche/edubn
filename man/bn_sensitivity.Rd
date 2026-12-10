@@ -10,7 +10,8 @@ bn_sensitivity(
   R = fit$settings$R,
   threshold = NULL,
   seed = fit$settings$seed,
-  cores = 1
+  cores = 1,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -32,6 +33,9 @@ rule used for \code{fit}.}
 settings, and the fit, use the same resamples.}
 
 \item{cores}{Number of cores for the bootstrap.}
+
+\item{verbose}{If \code{TRUE} (the default), print the result before
+returning it; \code{FALSE} returns it silently.}
 }
 \value{
 An object of class \code{bn_sensitivity}, returned invisibly after

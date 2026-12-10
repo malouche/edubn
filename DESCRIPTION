@@ -1,37 +1,36 @@
 Package: edubn
-Title: Tiered Categorical Bayesian Networks for Education Equity Research
-Version: 0.0.0.9000
-Authors@R: 
-    person("Dhafer", "Malouche", , "dhafer.malouche@qu.edu.qa", role = c("aut", "cre"))
-Description: Runs the tiered categorical Bayesian-network workflow of a
-    tutorial on equity questions in education: tier blacklists,
-    bootstrap-averaged structure learning, exact interventional queries on
-    the mutilated network, intervals and a reporting checklist. Every
-    learning function prints the diagnostics a reader needs to judge the
-    result.
-Depends:
-    R (>= 3.6.0)
+Title: Tiered Categorical Bayesian Networks for Equity in Education
+Version: 0.1.0
+Authors@R: person("Dhafer", "Malouche", , "dhafer.malouche@qu.edu.qa", role = c("aut", "cre"))
+Description: Learns tiered categorical Bayesian networks for equity questions in
+    education. Tier blacklists forbid arcs into earlier tiers, the
+    structure is averaged over bootstrap resamples with 'bnlearn', and
+    interventional queries are computed exactly on the mutilated
+    network with 'gRain'. Intervals for these effects can hold the
+    structure fixed, repeat the whole learning pipeline, or average
+    over structures with 'BiDAG'. Sample-size guidance, a verification
+    checklist, checks for releasing synthetic data and a 'docx' report
+    complete the workflow. Every learning function prints the
+    diagnostics a reader needs to judge the result.
+Depends: R (>= 3.6.0)
 License: MIT + file LICENSE
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)
-Suggests:
-    BiDAG,
-    flextable,
-    knitr,
-    officer,
-    rmarkdown,
-    testthat (>= 3.0.0)
+Suggests: BiDAG,
+ flextable,
+ knitr,
+ officer,
+ rmarkdown,
+ testthat (>= 3.0.0)
 Config/testthat/edition: 3
-Imports: 
-    bnlearn,
-    gRain,
-    gRbase,
-    parallel,
-    stats,
-    utils,
-    withr
+Imports: bnlearn,
+ gRain,
+ gRbase,
+ parallel,
+ stats,
+ utils,
+ withr
 VignetteBuilder: knitr
-URL: https://malouche.github.io/edubn/, https://github.com/malouche/edubn
-BugReports: https://github.com/malouche/edubn/issues
+URL: https://malouche.github.io/edubn/

@@ -49,3 +49,9 @@ test_that("bn_power: reproducible, cores, no side effects", {
     cores = 2)))
   expect_identical(p2$replicates, p1$replicates)
 })
+
+test_that("verbose = FALSE returns the result without printing", {
+  expect_silent(s <- bn_sample_size(250, 7, effect = "strong", verbose = FALSE))
+  expect_s3_class(s, "bn_sample_size")
+  expect_output(bn_sample_size(250, 7, effect = "strong"), "250")
+})

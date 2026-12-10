@@ -4,7 +4,7 @@
 \alias{bn_data}
 \title{Prepare survey data and tiers for a Bayesian network}
 \usage{
-bn_data(data, tiers, levels = NULL, missing = "complete")
+bn_data(data, tiers, levels = NULL, missing = "complete", verbose = TRUE)
 }
 \arguments{
 \item{data}{A data frame, or the path to a CSV file.}
@@ -20,6 +20,9 @@ matters for reading results: the last level is the "top" level.}
 
 \item{missing}{How to handle missing values. Only \code{"complete"}
 (drop incomplete rows) is available.}
+
+\item{verbose}{If \code{TRUE} (the default), print the result before
+returning it; \code{FALSE} returns it silently.}
 }
 \value{
 An object of class \code{bn_data}, returned invisibly after the

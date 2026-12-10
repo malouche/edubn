@@ -15,7 +15,8 @@ bn_learn(
   back = 0.05,
   param_iss = 10,
   cores = 1,
-  seed
+  seed,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -50,6 +51,9 @@ to estimate the conditional probability tables.}
 
 \item{seed}{A whole number. Required, so that the bootstrap can be
 reproduced.}
+
+\item{verbose}{If \code{TRUE} (the default), print the result before
+returning it; \code{FALSE} returns it silently.}
 }
 \value{
 An object of class \code{bn_fit}, returned invisibly after the

@@ -55,3 +55,12 @@ test_that("support lookup is conservative off the grid", {
   expect_match(paste(format_support(support_lookup(92, 20)),
     collapse = " "), "beyond the simulated range")
 })
+
+test_that("bn_data(verbose = FALSE) prints nothing", {
+  f <- system.file("extdata", "synthetic_aucgai_n92.csv", package = "edubn")
+  tiers <- list(c("EngLC", "FamilyEcon"), c("SchoolType", "SchoolLang"),
+    "GAIFreq",
+    c("Metacog", "Production", "ErrorDetect", "Recognition", "Verify"))
+  expect_silent(d <- bn_data(f, tiers, verbose = FALSE))
+  expect_s3_class(d, "bn_data")
+})

@@ -1,6 +1,6 @@
-# edubn 0.0.0.9000
+# edubn 0.1.0
 
-First version, ported from the tutorial's OSF scripts.
+First CRAN release, ported from the tutorial's OSF scripts.
 
 * `bn_data()` and `bn_learn()`: tier blacklist, bootstrap-averaged
   structure learning with the data-driven threshold, extension to a DAG
@@ -15,3 +15,5 @@ First version, ported from the tutorial's OSF scripts.
   the verification checklist, synthetic data with a disclosure summary,
   and a Word report.
 * A vignette reproducing the tutorial's synthetic-data sections.
+* Every function that prints its result has a `verbose` argument;
+  `verbose = FALSE` returns the result silently.

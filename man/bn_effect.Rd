@@ -15,7 +15,8 @@ bn_effect(
   conf = 0.95,
   seed = NULL,
   cores = 1,
-  control = list()
+  control = list(),
+  verbose = TRUE
 )
 }
 \arguments{
@@ -50,6 +51,9 @@ with any of \code{R_inner} (inner bootstrap resamples, default 100),
 \code{iterations} (MCMC iterations per chain, default 1e5), \code{stepsave}
 (keep every \code{stepsave}-th DAG, default 50), \code{chains} (default 2) and
 \code{burnin} (share of each chain discarded, default 0.2).}
+
+\item{verbose}{If \code{TRUE} (the default), print the result before
+returning it; \code{FALSE} returns it silently.}
 }
 \value{
 An object of class \code{bn_effect}, printed and returned

@@ -40,6 +40,8 @@
 #' @param cores Number of cores for the bootstrap.
 #' @param seed A whole number. Required, so that the bootstrap can be
 #'   reproduced.
+#' @param verbose If `TRUE` (the default), print the result before
+#'   returning it; `FALSE` returns it silently.
 #' @return An object of class `bn_fit`, returned invisibly after the
 #'   report is printed, with elements `network` (the DAG, class `bn`),
 #'   `averaged` (the averaged network before extension), `fitted` (the
@@ -63,7 +65,7 @@
 bn_learn <- function(d, algorithm = c("tabu", "hc"),
   score = c("bde", "bic"), iss = 10, R = 500, threshold = "data",
   prior = c("hard", "soft"), back = 0.05, param_iss = 10, cores = 1,
-  seed) {
+  seed, verbose = TRUE) {
   if (!inherits(d, "bn_data"))
     stop("`d` must come from bn_data(), which checks the variables and ",
       "builds the tier blacklist.", call. = FALSE)
@@ -125,7 +127,7 @@ bn_learn <- function(d, algorithm = c("tabu", "hc"),
       bnlearn = as.character(utils::packageVersion("bnlearn")),
       n = nrow(data), nodes = length(nodes))),
     class = "bn_fit")
-  print(out)
+  if (verbose) print(out)
   invisible(out)
 }
 

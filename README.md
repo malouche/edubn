@@ -18,7 +18,13 @@ effects is recovered reliably.
 
 ## Installation
 
-edubn is not on CRAN. From a copy of this repository:
+From CRAN, once it is available there:
+
+```r
+install.packages("edubn")
+```
+
+From a copy of the source:
 
 ```r
 # install.packages("devtools")
