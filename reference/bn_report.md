@@ -124,6 +124,6 @@ fit <- bn_learn(d, R = 50, seed = 1)
 if (requireNamespace("officer", quietly = TRUE) &&
   requireNamespace("flextable", quietly = TRUE))
   bn_report(fit, file.path(tempdir(), "edubn_report.docx"))
-#> Wrote /var/folders/0d/qgxjv4kj29qb3zjdq9q75qth0000gn/T//Rtmpk0cXiA/edubn_report.docx.
+#> Wrote /var/folders/0d/qgxjv4kj29qb3zjdq9q75qth0000gn/T//RtmpJqDBtE/edubn_report.docx.
 # }
 ```
