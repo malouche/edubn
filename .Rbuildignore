@@ -1,6 +1,5 @@
 ^LICENSE\.md$
-^CLAUDE\.md$
-^SPEC\.md$
+^\.claude$
 ^tools$
 ^\.gitattributes$
 ^_pkgdown\.yml$
