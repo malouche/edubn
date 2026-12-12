@@ -1,6 +1,16 @@
 url: https://malouche.github.io/edubn/
 template:
   bootstrap: 5
+  includes:
+    in_header: |
+      <!-- Google Analytics (property: Dhafer Website - GA4) -->
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-L35F2QX4CF"></script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-L35F2QX4CF');
+      </script>
 
 authors:
   Dhafer Malouche:
