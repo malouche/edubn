@@ -3,7 +3,7 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   edubn: edubn.html
-last_built: 2026-12-10T09:51Z
+last_built: 2026-12-12T15:18Z
 urls:
   reference: https://malouche.github.io/edubn/reference
   article: https://malouche.github.io/edubn/articles
